@@ -2954,6 +2954,25 @@
   }
 }
 
+@media (max-width: 620px) {
+  .ff-main .ff-footer > div [data-slot='button']:not([data-variant='outline']) {
+    border-color: var(--ff-action);
+    color: var(--ff-contrast) !important;
+    background: var(--ff-action);
+  }
+  .ff-main .ff-footer > [data-slot='button'][data-variant='outline'] {
+    border-color: var(--ff-navigation);
+    color: var(--ff-content) !important;
+    background: color-mix(in srgb, var(--ff-navigation) 18%, transparent);
+  }
+  .ff-main .ff-footer > [data-slot='button'][data-variant='outline']:hover,
+  .ff-main .ff-footer > [data-slot='button'][data-variant='outline']:focus-visible {
+    border-color: var(--ff-navigation) !important;
+    color: var(--ff-content) !important;
+    background: var(--ff-navigation) !important;
+  }
+}
+
 @custom-variant dark (&:is(.dark *));
 @theme inline {
   --color-background: var(--background);
