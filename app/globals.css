@@ -1463,12 +1463,10 @@
   background: var(--ff-content);
 }
 .ff-about-theme .ff-about-section.is-complete .ff-about-section-status {
-  color: var(--ff-contrast) !important;
-  background: var(--ff-completion);
+  color: var(--ff-completion) !important;
 }
 .ff-about-theme .ff-about-section.is-in-progress .ff-about-section-status {
-  color: var(--ff-contrast) !important;
-  background: var(--ff-action);
+  color: var(--ff-action) !important;
 }
 .ff-about-theme .ff-about-section-title {
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
@@ -1476,10 +1474,6 @@
   font-weight: 700;
 }
 .ff-about-theme .ff-about-section-status {
-  width: fit-content;
-  margin-inline: auto;
-  padding: 5px 10px;
-  border-radius: 999px;
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
   font-size: 16px;
   font-weight: 400;
