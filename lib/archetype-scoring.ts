@@ -260,13 +260,13 @@ const challengeDimensions: Array<[Dimension, Dimension]> = [
 ];
 
 const responseScores: Record<string, [number, number]> = {
-  'Definitely Person A': [10, 0],
-  'Probably Person A': [7, 0],
-  'Slightly Prefer Person A': [4, 0],
+  'Definitely Partner A': [10, 0],
+  'Probably Partner A': [7, 0],
+  'Slightly Prefer Partner A': [4, 0],
   'Equal Preference': [2, 2],
-  'Slightly Prefer Person B': [0, 4],
-  'Probably Person B': [0, 7],
-  'Definitely Person B': [0, 10],
+  'Slightly Prefer Partner B': [0, 4],
+  'Probably Partner B': [0, 7],
+  'Definitely Partner B': [0, 10],
 };
 
 const choicesMaximum = (() => {
