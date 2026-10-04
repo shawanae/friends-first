@@ -49,42 +49,34 @@ const modules = [
   [
     'About You',
     'Module 1',
-    'Tell us about who you are and the life you currently lead.',
   ],
   [
     'Your Dating Pool',
     'Module 2',
-    'Describe the people you would realistically consider dating.',
   ],
   [
     'Your Strengths',
     'Module 3',
-    'Reflect on the strengths you bring to a relationship.',
   ],
   [
     'What Matters Most',
     'Module 4',
-    'Distribute importance across the qualities you value in a partner.',
   ],
   [
     'Through Their Eyes',
     'Module 5',
-    'Consider what your ideal partner might value in you.',
   ],
   [
     'Who Would You Choose',
     'Module 6',
-    'Choose between realistic relationship strengths when they compete.',
   ],
   [
     "What's Essential?",
     'Module 7',
-    'Identify the qualities you would protect when choices become difficult.',
   ],
   [
     'Review & Complete',
     'Module 8',
-    'Review every response, make changes, and create your private PDF.',
   ],
 ] as const;
 
@@ -219,14 +211,22 @@ const lifeValues = [
   'Health',
 ];
 const responseScale = [
-  'Definitely Person A',
-  'Probably Person A',
-  'Slightly Prefer Person A',
+  'Definitely Partner A',
+  'Probably Partner A',
+  'Slightly Prefer Partner A',
   'Equal Preference',
-  'Slightly Prefer Person B',
-  'Probably Person B',
-  'Definitely Person B',
+  'Slightly Prefer Partner B',
+  'Probably Partner B',
+  'Definitely Partner B',
 ];
+const legacyTradeoffResponses: Record<string, string> = {
+  'Definitely Person A': 'Definitely Partner A',
+  'Probably Person A': 'Probably Partner A',
+  'Slightly Prefer Person A': 'Slightly Prefer Partner A',
+  'Slightly Prefer Person B': 'Slightly Prefer Partner B',
+  'Probably Person B': 'Probably Partner B',
+  'Definitely Person B': 'Definitely Partner B',
+};
 const responseScaleLabels = [
   'Definitely',
   'Probably',
@@ -1014,6 +1014,12 @@ function pointsTotal(value: AnswerValue | undefined) {
 
 function migrateSavedAnswers(saved: Answers) {
   const migrated = { ...saved };
+  for (let index = 0; index < scenarios.length; index += 1) {
+    const key = `scenario${index}`;
+    const response = migrated[key];
+    if (typeof response === 'string' && legacyTradeoffResponses[response])
+      migrated[key] = legacyTradeoffResponses[response];
+  }
   for (const key of ['race', 'dateRace']) {
     if (Array.isArray(migrated[key])) {
       migrated[key] = (migrated[key] as string[]).map((value) =>
