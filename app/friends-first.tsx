@@ -41,43 +41,27 @@ type Points = Record<string, number>;
 type AnswerValue = string | string[] | Points;
 type Answers = Record<string, AnswerValue>;
 
-const STORAGE_KEY = 'friends-first-responses-v1';
-const blankAnswers: Answers = { selfPoints: {}, partnerPoints: {} };
+const STORAGE_KEY = 'friends-first-responses-v2';
+const SCENARIO_SET_VERSION = 'closeness-autonomy-v1';
+const IDENTITY_MODULE_VERSION = 'neutral-continuums-v1';
+const blankAnswers: Answers = {
+  selfPoints: {},
+  partnerPoints: {},
+  scenarioSetVersion: SCENARIO_SET_VERSION,
+  identityModuleVersion: IDENTITY_MODULE_VERSION,
+};
 
 const modules = [
   ['Privacy Notice', 'Privacy Notice', ''],
-  [
-    'About You',
-    'Module 1',
-  ],
-  [
-    'Your Dating Pool',
-    'Module 2',
-  ],
-  [
-    'Your Strengths',
-    'Module 3',
-  ],
-  [
-    'What Matters Most',
-    'Module 4',
-  ],
-  [
-    'Through Their Eyes',
-    'Module 5',
-  ],
-  [
-    'Who Would You Choose',
-    'Module 6',
-  ],
-  [
-    "What's Essential?",
-    'Module 7',
-  ],
-  [
-    'Review & Complete',
-    'Module 8',
-  ],
+  ["Let's Start with You", 'Module 1'],
+  ['How You See Yourself', 'Module 2'],
+  ['Your Dating Pool', 'Module 3'],
+  ['What Are You Flexible About?', 'Module 3.5'],
+  ['What Matters Most', 'Module 4'],
+  ['If You Could Keep…', 'Module 5'],
+  ['Who Would You Choose', 'Module 6'],
+  ['What Draws People to You?', 'Module 7'],
+  ['Review & Complete', 'Review'],
 ] as const;
 
 const AMERICAN_INDIAN_LABEL = 'American Indian or Alaska Native';
@@ -162,35 +146,138 @@ const importanceOptions = [
   'Slight Preference',
   'Not Important',
 ];
-const selfTraits = [
+const drawTraits = [
   'Kindness',
-  'Reliability',
   'Humor',
-  'Emotional Maturity',
-  'Communication',
-  'Integrity',
-  'Physical Attraction',
+  'Confidence',
+  'Curiosity',
+  'Dependability',
   'Ambition',
+  'Charisma',
+  'Attraction',
 ];
+const identityDimensions = [
+  {
+    key: 'consistency-adaptability',
+    first: 'Consistent',
+    second: 'Adaptable',
+    firstDescription: 'I tend to value consistency and dependable routines.',
+    secondDescription: 'I tend to adjust readily when circumstances change.',
+    balancedDescription:
+      'I can be consistent or adaptable, depending on the situation.',
+  },
+  {
+    key: 'independence-collaboration',
+    first: 'Independent',
+    second: 'Collaborative',
+    firstDescription: 'I tend to value autonomy and make decisions on my own.',
+    secondDescription:
+      'I tend to involve others and make decisions collaboratively.',
+    balancedDescription:
+      'I can be independent or collaborative, depending on the situation.',
+  },
+  {
+    key: 'reflection-action',
+    first: 'Reflective',
+    second: 'Action-oriented',
+    firstDescription: 'I tend to think things through before acting.',
+    secondDescription: 'I tend to learn by taking action.',
+    balancedDescription:
+      'I balance reflection and action depending on the situation.',
+  },
+  {
+    key: 'directness-diplomacy',
+    first: 'Direct',
+    second: 'Diplomatic',
+    firstDescription: 'I tend to communicate plainly and directly.',
+    secondDescription: 'I tend to prioritize tact, timing, and delivery.',
+    balancedDescription:
+      'I can be direct or diplomatic, depending on the situation.',
+  },
+  {
+    key: 'reserve-expression',
+    first: 'Reserved',
+    second: 'Expressive',
+    firstDescription: 'I tend to process thoughts and feelings internally.',
+    secondDescription: 'I tend to share thoughts and feelings openly.',
+    balancedDescription:
+      'I can be reserved or expressive, depending on the situation.',
+  },
+  {
+    key: 'practicality-imagination',
+    first: 'Practical',
+    second: 'Imaginative',
+    firstDescription: 'I tend to focus on realistic application.',
+    secondDescription: 'I tend to focus on possibilities and new ideas.',
+    balancedDescription:
+      'I balance practical thinking and imagination depending on the situation.',
+  },
+  {
+    key: 'ease-drive',
+    first: 'Easygoing',
+    second: 'Driven',
+    firstDescription: 'I tend to value flexibility, ease, and balance.',
+    secondDescription: 'I tend to value goals and forward momentum.',
+    balancedDescription:
+      'I can be easygoing or driven, depending on the situation.',
+  },
+  {
+    key: 'familiarity-exploration',
+    first: 'Familiarity-oriented',
+    second: 'Exploratory',
+    firstDescription: 'I tend to prefer what is known and dependable.',
+    secondDescription: 'I tend to seek new experiences and possibilities.',
+    balancedDescription:
+      'I value both familiarity and exploration depending on the situation.',
+  },
+] as const;
+type IdentityDimension = (typeof identityDimensions)[number];
+const identityAnswerKey = (dimension: IdentityDimension) =>
+  `identity-${dimension.key}`;
+const identityScaleOptions = (dimension: IdentityDimension) => [
+  `Much more like ${dimension.first}`,
+  `Somewhat more like ${dimension.first}`,
+  'Depends on the situation',
+  `Somewhat more like ${dimension.second}`,
+  `Much more like ${dimension.second}`,
+];
+const identityScaleDisplayLabels = [
+  'Much more',
+  'Leans',
+  'Depends',
+  'Leans',
+  'Much more',
+] as const;
+function identityDescriptor(
+  dimension: IdentityDimension,
+  response: AnswerValue | undefined,
+) {
+  if (typeof response === 'string' && response.includes(dimension.first))
+    return dimension.firstDescription;
+  if (typeof response === 'string' && response.includes(dimension.second))
+    return dimension.secondDescription;
+  return dimension.balancedDescription;
+}
 const partnerTraits = [
   'Kindness',
   'Reliability',
-  'Humor',
-  'Emotional Maturity',
   'Communication',
+  'Emotional Maturity',
   'Shared Values',
-  'Physical Attraction',
+  'Attraction',
   'Ambition',
+  'Growth',
 ];
 const essentialTraits = [
-  'Kindness',
   'Reliability',
-  'Humor',
-  'Emotional Maturity',
   'Communication',
-  'Physical Attraction',
-  'Ambition',
   'Shared Values',
+  'Kindness',
+  'Attraction',
+  'Curiosity',
+  'Ambition',
+  'Passion',
+  'Emotional Maturity',
 ];
 const lifeValues = [
   'Family',
@@ -237,30 +324,104 @@ const responseScaleLabels = [
   'Definitely',
 ];
 const scenarios = [
-  [
-    [
-      'Emotionally available',
-      'Reliable communicator',
-      'Moderate physical attraction',
+  {
+    introduction: 'You have been seeing two people for several months.',
+    partnerA: [
+      'Consistently follows through on promises.',
+      'Makes you feel emotionally secure.',
+      'Communicates clearly and directly.',
+      'Physical attraction is present, but moderate.',
     ],
-    ['Exceptional chemistry', 'Highly attractive', 'Inconsistent communicator'],
-  ],
-  [
-    ['Similar lifestyle', 'Similar worldview', 'Similar values'],
-    ['Encourages growth', 'Challenges your thinking', 'Different perspectives'],
-  ],
-  [
-    ['Relationship-focused', 'Available', 'Stable schedule'],
-    ['Highly ambitious', 'Busy', 'Career-driven'],
-  ],
-  [
-    ['Similar lifestyle', 'Similar education', 'Similar income'],
-    ['More accomplished', 'Higher status', 'More successful'],
-  ],
-  [
-    ['Dependable', 'Predictable', 'Consistent'],
-    ['Adventurous', 'Spontaneous', 'Exciting'],
-  ],
+    partnerB: [
+      'Creates strong chemistry and excitement.',
+      'You feel a powerful physical and romantic attraction.',
+      'Time together feels energizing and memorable.',
+      'Communication is generally good, but not predictable.',
+    ],
+    question:
+      'If you could pursue only one of these relationships, who would you choose?',
+  },
+  {
+    introduction:
+      'You meet two people who are both interested in a long-term relationship.',
+    partnerA: [
+      'Shares many of your lifestyle preferences.',
+      'Similar routines, priorities, and worldview.',
+      'Life together feels easy and comfortable.',
+      'Disagreements are rare.',
+    ],
+    partnerB: [
+      'Sees the world differently.',
+      'Frequently introduces you to new ideas.',
+      'Encourages growth and self-reflection.',
+      'Discussions are often challenging and thought-provoking.',
+    ],
+    question: 'Which relationship would you be more likely to pursue?',
+  },
+  {
+    introduction: 'You are considering a future with two different people.',
+    partnerA: [
+      'Consistently makes time for the relationship.',
+      'Is available emotionally and physically.',
+      'Prioritizes quality time together.',
+      'Life feels balanced.',
+    ],
+    partnerB: [
+      'Has a strong sense of purpose and direction.',
+      'Is building something meaningful.',
+      'Pursues ambitious goals.',
+      'Has less free time because of those commitments.',
+    ],
+    question: 'Which relationship would you be more likely to pursue?',
+  },
+  {
+    introduction: 'You are developing feelings for two people.',
+    partnerA: [
+      'Makes you feel accepted and understood.',
+      'You feel comfortable being yourself.',
+      'The relationship feels natural and easy.',
+      'You rarely feel the need to impress them.',
+    ],
+    partnerB: [
+      'You deeply admire them.',
+      'Their accomplishments, competence, or sense of purpose inspire you.',
+      'They motivate you to push yourself.',
+      'Being with them makes you think bigger about your own future.',
+    ],
+    question: 'Which relationship would you be more likely to pursue?',
+  },
+  {
+    introduction: 'You are choosing between two potential relationships.',
+    partnerA: [
+      'Enjoys routine and stability.',
+      'Life together feels predictable and dependable.',
+      'Plans tend to be thoughtful and structured.',
+      'You generally know what to expect.',
+    ],
+    partnerB: [
+      'Enjoys new experiences and spontaneity.',
+      'Frequently introduces fresh ideas and opportunities.',
+      'Life together feels dynamic and surprising.',
+      'Change is often welcomed rather than avoided.',
+    ],
+    question: 'Which relationship would you be more likely to pursue?',
+  },
+  {
+    introduction: 'You have a strong connection with two people.',
+    partnerA: [
+      'Wants a deeply integrated relationship.',
+      'Enjoys sharing experiences, decisions, and daily life.',
+      'Places a high value on emotional closeness.',
+      'The relationship feels highly connected.',
+    ],
+    partnerB: [
+      'Values personal independence.',
+      'Encourages individual goals and interests.',
+      'Believes strong relationships can coexist with significant autonomy.',
+      'The relationship feels supportive without requiring constant togetherness.',
+    ],
+    question: 'Which relationship would you be more likely to pursue?',
+  },
 ] as const;
 
 function Question({
@@ -473,11 +634,6 @@ function TradeoffScale({
           ))}
         </div>
       </div>
-      <p className="ff-slider-value" aria-live="polite">
-        {selectedIndex >= 0
-          ? responseScale[selectedIndex]
-          : 'Choose a position'}
-      </p>
     </fieldset>
   );
 }
@@ -487,11 +643,13 @@ function HeightFields({
   answers,
   setAnswer,
   startAtZero = false,
+  disabled = false,
 }: {
   prefix: string;
   answers: Answers;
   setAnswer: (key: string, value: AnswerValue) => void;
   startAtZero?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <div className="ff-inline-fields">
@@ -503,6 +661,7 @@ function HeightFields({
           min="3"
           max="8"
           inputMode="numeric"
+          disabled={disabled}
           value={(answers[`${prefix}Feet`] as string) || ''}
           onChange={(event) => setAnswer(`${prefix}Feet`, event.target.value)}
           placeholder={startAtZero ? '0' : undefined}
@@ -516,6 +675,7 @@ function HeightFields({
           min="0"
           max="11"
           inputMode="numeric"
+          disabled={disabled}
           value={(answers[`${prefix}Inches`] as string) || ''}
           onChange={(event) => setAnswer(`${prefix}Inches`, event.target.value)}
           placeholder={startAtZero ? '0' : undefined}
@@ -530,35 +690,49 @@ function Allocator({
   value,
   onChange,
   cardLayout = false,
+  compact = false,
 }: {
   items: string[];
   value: Points;
   onChange: (value: Points) => void;
   cardLayout?: boolean;
+  compact?: boolean;
 }) {
-  const total = Object.values(value).reduce((sum, number) => sum + number, 0);
+  const total = items.reduce((sum, item) => sum + (value[item] ?? 0), 0);
   const changeItem = (item: string, change: number) => {
     const next = { ...value };
-    const nextValue = Math.max(0, Math.min(100, (next[item] ?? 0) + change));
+    const current = next[item] ?? 0;
+    const maximum = 100 - (total - current);
+    const nextValue = Math.max(0, Math.min(maximum, current + change));
     if (nextValue === 0) delete next[item];
     else next[item] = nextValue;
     onChange(next);
   };
 
   return (
-    <div className={`ff-allocator ${cardLayout ? 'ff-allocator-cards' : ''}`}>
+    <div
+      className={`ff-allocator ${cardLayout ? 'ff-allocator-cards' : ''} ${compact ? 'ff-allocator-compact' : ''}`}
+    >
       <div
         className={`ff-points ${total === 100 ? 'is-complete' : total > 100 ? 'is-over' : ''}`}
         aria-live="polite"
       >
+        {compact && (
+          <span
+            className="ff-points-fill"
+            style={{ width: `${Math.min(100, total)}%` }}
+            aria-hidden="true"
+          />
+        )}
         <strong>
           {total === 100 && <Check aria-hidden="true" />}
-          {total}/100 Points Allocated
+          {total}/100 points allocated · {Math.max(0, 100 - total)} points
+          remaining
         </strong>
       </div>
       {items.map((item) => (
         <div className="ff-trait" key={item}>
-          <span>{item}</span>
+          <span className="ff-trait-name">{item}</span>
           <div className="ff-point-controls">
             <button
               type="button"
@@ -568,29 +742,14 @@ function Allocator({
             >
               <Minus aria-hidden="true" />
             </button>
-            <NumberInput
-              aria-label={`${item} points`}
-              type="number"
-              min="0"
-              max="100"
-              inputMode="numeric"
-              value={value[item] ?? ''}
-              onChange={(event) => {
-                const next = { ...value };
-                if (event.target.value === '') delete next[item];
-                else
-                  next[item] = Math.max(
-                    0,
-                    Math.min(100, Number(event.target.value) || 0),
-                  );
-                onChange(next);
-              }}
-            />
+            <output aria-label={`${item} points`} className="ff-point-value">
+              {value[item] ?? 0}
+            </output>
             <button
               type="button"
               aria-label={`Add one point to ${item}`}
               onClick={() => changeItem(item, 1)}
-              disabled={(value[item] ?? 0) === 100}
+              disabled={total >= 100}
             >
               <Plus aria-hidden="true" />
             </button>
@@ -603,7 +762,7 @@ function Allocator({
 
 const summaryGroups: Array<[string, Array<[string, string]>]> = [
   [
-    'About You',
+    "Let's Start with You",
     [
       ['age', 'Age'],
       ['height', 'Height'],
@@ -630,6 +789,19 @@ const summaryGroups: Array<[string, Array<[string, string]>]> = [
     ],
   ],
   [
+    'How You See Yourself',
+    [
+      ...identityDimensions.map(
+        (dimension) =>
+          [
+            identityAnswerKey(dimension),
+            `${dimension.first} or ${dimension.second}`,
+          ] as [string, string],
+      ),
+      ['definingQualities', 'Descriptions that feel central to who you are'],
+    ],
+  ],
+  [
     'Your Dating Pool',
     [
       ['ageRange', 'Age range'],
@@ -637,33 +809,35 @@ const summaryGroups: Array<[string, Array<[string, string]>]> = [
       ['dateGender', 'Genders considered'],
       ['dateGenderOther', 'Other gender considered'],
       ['dateRace', 'Racial/ethnic groups considered'],
-      ['raceImportance', 'Importance of racial/ethnic background'],
       ['dateReligion', 'Religions/worldviews considered'],
-      ['religionImportance', 'Importance of worldview alignment'],
       ['datePolitics', 'Political viewpoints considered'],
       ['datePoliticsOther', 'Other political outlook considered'],
-      ['politicsImportance', 'Importance of political alignment'],
-      ['minEducation', 'Minimum education'],
-      ['idealEducation', 'Ideal education'],
+      ['dateEducation', 'Education levels considered'],
       ['dateChildren', 'Would date someone with children'],
       ['partnerChildren', 'Partner should want children'],
       ['dateAlcohol', 'Alcohol-use habits considered'],
-      ['alcoholImportance', 'Importance of alcohol use'],
       ['dateNicotine', 'Nicotine-use habits considered'],
-      ['nicotineImportance', 'Importance of nicotine use'],
       ['dateCannabis', 'Cannabis-use habits considered'],
-      ['cannabisImportance', 'Importance of cannabis use'],
       ['dateExercise', 'Exercise habits considered'],
-      ['exerciseImportance', 'Importance of exercise habits'],
       ['datePets', 'Pet situations considered'],
-      ['petsImportance', 'Importance of pet ownership'],
     ],
   ],
-  ['Your Strengths', [['selfPoints', 'Strength allocation']]],
+  [
+    'What Are You Flexible About?',
+    [
+      ['flexibilityFirmSummary', 'Firm boundaries'],
+      ['flexibilityStrongSummary', 'Strong preferences'],
+      ['flexibilityFlexibleSummary', 'Flexible preferences'],
+    ],
+  ],
   ['What Matters Most', [['partnerPoints', 'Ideal-partner allocation']]],
   [
-    'Through Their Eyes',
-    [['chooseMe', 'Three qualities an ideal partner might choose']],
+    'If You Could Keep…',
+    [
+      ['keep5', 'Five essential traits'],
+      ['keep3', 'Three essential traits'],
+      ['keep1', 'Single essential trait'],
+    ],
   ],
   [
     'Who Would You Choose',
@@ -673,15 +847,12 @@ const summaryGroups: Array<[string, Array<[string, string]>]> = [
       ['scenario2', 'Challenge 3'],
       ['scenario3', 'Challenge 4'],
       ['scenario4', 'Challenge 5'],
+      ['scenario5', 'Challenge 6'],
     ],
   ],
   [
-    "What's Essential?",
-    [
-      ['keep5', 'Five essential traits'],
-      ['keep3', 'Three essential traits'],
-      ['keep1', 'Single essential trait'],
-    ],
+    'What Draws People to You?',
+    [['chooseMe', 'Three qualities most likely to draw someone toward you']],
   ],
 ];
 
@@ -725,10 +896,8 @@ const pdfQuestionLabels: Record<string, string> = {
     'How important is a potential partner’s religion, spirituality, or worldview when deciding whether to date them?',
   datePolitics: 'Which political outlooks would you consider in a partner?',
   datePoliticsOther: 'Please specify the other political outlook.',
-  politicsImportance: 'How important is political alignment?',
-  minEducation:
-    'What is the minimum completed education level you would consider in a potential partner?',
-  idealEducation: 'What is your ideal education level for a partner?',
+  dateEducation:
+    'What education levels would you consider in a potential partner?',
   dateChildren: 'Would you date someone with children?',
   partnerChildren:
     'Are you looking for someone who wants children in the future?',
@@ -747,12 +916,17 @@ const pdfQuestionLabels: Record<string, string> = {
   datePets: 'Which pet ownership situations would you consider in a partner?',
   petsImportance:
     "How important is a potential partner's pet ownership situation when deciding whether to date them?",
-  selfPoints:
-    'Distribute 100 points across the traits based on how strongly each trait reflects who you are.',
+  definingQualities:
+    'Which three descriptions feel most central to how you understand yourself?',
+  flexibilityFirmSummary: 'Which Dating Pool categories are firm boundaries?',
+  flexibilityStrongSummary:
+    'Which Dating Pool categories are strong preferences?',
+  flexibilityFlexibleSummary:
+    'Which Dating Pool categories are flexible preferences?',
   partnerPoints:
     'Distribute 100 points across the qualities based on their importance in your ideal long-term partner.',
   chooseMe:
-    'Which three qualities would most likely make your ideal partner choose you?',
+    'Imagine someone is getting to know you. Which three qualities do you believe are most likely to draw them toward you?',
   keep5:
     'Round 1: Keep Five - Imagine you can guarantee only five of the following qualities in a future partner. Select the five qualities you would keep.',
   keep3:
@@ -762,11 +936,18 @@ const pdfQuestionLabels: Record<string, string> = {
 };
 
 function pdfQuestionLabel(key: string, fallback: string) {
+  if (key.startsWith('identity-')) {
+    const dimension = identityDimensions.find(
+      (item) => identityAnswerKey(item) === key,
+    );
+    if (dimension)
+      return `Which is more like you: ${dimension.first} or ${dimension.second}?`;
+  }
   if (key.startsWith('scenario')) {
     const index = Number(key.replace('scenario', ''));
     const scenario = scenarios[index];
     if (scenario)
-      return `Challenge ${index + 1} - Partner A: ${scenario[0].join(', ')}. Partner B: ${scenario[1].join(', ')}.`;
+      return `${scenario.introduction} Partner A: ${scenario.partnerA.join(' ')} Partner B: ${scenario.partnerB.join(' ')} ${scenario.question}`;
   }
   return pdfQuestionLabels[key] || fallback;
 }
@@ -790,8 +971,18 @@ function prepareSummaryAnswers(answers: Answers) {
     prepared.height = `${scalar('heightFeet', '0')} ft ${scalar('heightInches', '0')} in`;
   if (answers.minAge || answers.maxAge)
     prepared.ageRange = `${scalar('minAge', '—')} to ${scalar('maxAge', '—')}`;
-  if (answers.minHeightFeet || answers.maxHeightFeet)
-    prepared.heightRange = `${scalar('minHeightFeet', '—')} ft ${scalar('minHeightInches', '0')} in to ${scalar('maxHeightFeet', '—')} ft ${scalar('maxHeightInches', '0')} in`;
+  prepared.heightRange = heightRangeText(answers);
+  const flexibility = flexibilitySummary(answers);
+  for (const classification of ['Firm', 'Strong', 'Flexible']) {
+    const rows = flexibility
+      .filter((item) => item.classification === classification)
+      .map(
+        (item) =>
+          `${item.category}: ${item.response}${item.isUnrestricted ? ' (No preference selected)' : ''}`,
+      );
+    prepared[`flexibility${classification}Summary`] =
+      rows.length > 0 ? rows.join(' · ') : 'None';
+  }
   return prepared;
 }
 
@@ -1005,6 +1196,73 @@ function hasList(value: AnswerValue | undefined, count = 1) {
 function hasText(value: AnswerValue | undefined) {
   return typeof value === 'string' && value.trim().length > 0;
 }
+
+const flexibilityCategories = [
+  ['Height', 'heightPreference', 'No'],
+  ['Race/Ethnicity', 'dateRace', 'People of any racial/ethnic group'],
+  [
+    'Politics',
+    'datePolitics',
+    "My partner's political outlook is not important to me",
+  ],
+  [
+    'Religion/Worldview',
+    'dateReligion',
+    'Any religion, spirituality, or worldview',
+  ],
+  ['Education', 'dateEducation', 'Any education level'],
+  ['Alcohol', 'dateAlcohol', 'Any alcohol-use habit'],
+  ['Nicotine', 'dateNicotine', 'Any nicotine-use habit'],
+  ['Cannabis', 'dateCannabis', 'Any cannabis-use habit'],
+  ['Exercise', 'dateExercise', 'Any exercise habit'],
+  ['Pets', 'datePets', 'Any pet ownership situation'],
+] as const;
+
+function heightRangeText(answers: Answers) {
+  if (answers.heightPreference === 'No') return 'No preference';
+  if (!answers.minHeightFeet && !answers.maxHeightFeet) return 'Not answered';
+  const scalar = (key: string, fallback: string) =>
+    typeof answers[key] === 'string' ? answers[key] : fallback;
+  return `${scalar('minHeightFeet', '—')} ft ${scalar('minHeightInches', '0')} in to ${scalar('maxHeightFeet', '—')} ft ${scalar('maxHeightInches', '0')} in`;
+}
+
+function flexibilityDetails(answers: Answers) {
+  return flexibilityCategories.map(([category, key, unrestricted]) => {
+    const value = answers[key];
+    const isUnrestricted = Array.isArray(value)
+      ? value.includes(unrestricted)
+      : value === unrestricted;
+    let response =
+      category === 'Height' ? heightRangeText(answers) : valueText(value);
+    if (
+      category === 'Politics' &&
+      Array.isArray(value) &&
+      value.includes('Other') &&
+      hasText(answers.datePoliticsOther)
+    )
+      response = `${response} (${answers.datePoliticsOther as string})`;
+    return { category, response, isUnrestricted };
+  });
+}
+
+function flexibilitySummary(answers: Answers) {
+  const firm = ((answers.flexFirm as string[]) || []).filter(
+    (item) => item !== 'None of these',
+  );
+  const strong = ((answers.flexStrong as string[]) || []).filter(
+    (item) => item !== 'None of these',
+  );
+  return flexibilityDetails(answers).map((item) => ({
+    ...item,
+    classification: item.isUnrestricted
+      ? 'Flexible'
+      : firm.includes(item.category)
+        ? 'Firm'
+        : strong.includes(item.category)
+          ? 'Strong'
+          : 'Flexible',
+  }));
+}
 function pointsTotal(value: AnswerValue | undefined) {
   return Object.values((value || {}) as Points).reduce(
     (sum, number) => sum + number,
@@ -1014,6 +1272,52 @@ function pointsTotal(value: AnswerValue | undefined) {
 
 function migrateSavedAnswers(saved: Answers) {
   const migrated = { ...saved };
+  if (migrated.identityModuleVersion !== IDENTITY_MODULE_VERSION) {
+    for (const key of Object.keys(migrated)) {
+      if (key.startsWith('strength-') || key.startsWith('identity-'))
+        delete migrated[key];
+    }
+    delete migrated.definingQualities;
+    migrated.identityModuleVersion = IDENTITY_MODULE_VERSION;
+  }
+  if (!hasText(migrated.heightPreference)) {
+    if (migrated.heightNoPreference === 'No preference')
+      migrated.heightPreference = 'No';
+    else if (hasText(migrated.minHeightFeet) || hasText(migrated.maxHeightFeet))
+      migrated.heightPreference = 'Yes';
+  }
+  if (Array.isArray(migrated.dateEducation)) {
+    migrated.dateEducation = (migrated.dateEducation as string[]).map(
+      (value) => (value === 'No preference' ? 'Any education level' : value),
+    );
+  }
+  if (Array.isArray(migrated.dateExercise)) {
+    migrated.dateExercise = (migrated.dateExercise as string[]).map((value) =>
+      value === 'Any activity level' ? 'Any exercise habit' : value,
+    );
+  }
+  if (migrated.scenarioSetVersion !== SCENARIO_SET_VERSION) {
+    const shiftedResponses = [
+      migrated.scenario3,
+      migrated.scenario4,
+      migrated.scenario5,
+    ];
+    for (let index = 2; index < scenarios.length; index += 1) {
+      const response = shiftedResponses[index - 2];
+      if (response === undefined) delete migrated[`scenario${index}`];
+      else migrated[`scenario${index}`] = response;
+    }
+    migrated.scenarioSetVersion = SCENARIO_SET_VERSION;
+  }
+  if (migrated.partnerPoints && !Array.isArray(migrated.partnerPoints)) {
+    migrated.partnerPoints = Object.fromEntries(
+      partnerTraits
+        .filter((trait) =>
+          Object.hasOwn(migrated.partnerPoints as Points, trait),
+        )
+        .map((trait) => [trait, (migrated.partnerPoints as Points)[trait]]),
+    );
+  }
   for (let index = 0; index < scenarios.length; index += 1) {
     const key = `scenario${index}`;
     const response = migrated[key];
@@ -1117,31 +1421,14 @@ const considerationScreens = [
   'Identity',
   'Identity',
   'Identity',
-  'Identity',
-  'Identity',
-  'Identity',
   'Basics',
-  'Basics',
-  'Lifestyle',
-  'Lifestyle',
-  'Lifestyle',
-  'Lifestyle',
+  'Family & Pets',
+  'Family & Pets',
   'Lifestyle',
   'Lifestyle',
   'Lifestyle',
   'Lifestyle',
   'Family & Pets',
-  'Family & Pets',
-  'Family & Pets',
-  'Family & Pets',
-] as const;
-
-// Maps the participant-facing order to the existing question definitions.
-// Keeping this explicit preserves saved answer keys while allowing the survey
-// sequence to change without rewriting the individual question components.
-const considerationScreenOrder = [
-  0, 1, 6, 7, 8, 4, 5, 9, 10, 2, 3, 13, 14, 15, 16, 17, 18, 19, 20, 11, 12, 21,
-  22,
 ] as const;
 
 function aboutScreenComplete(index: number, answers: Answers) {
@@ -1190,45 +1477,53 @@ function considerationScreenComplete(index: number, answers: Answers) {
     Number(answers.minHeightFeet) * 12 + Number(answers.minHeightInches);
   const maxHeight =
     Number(answers.maxHeightFeet) * 12 + Number(answers.maxHeightInches);
-  const educationOkay =
-    educationOptions.indexOf(answers.idealEducation as string) >=
-    educationOptions.indexOf(answers.minEducation as string);
   const screenCompletions = [
     validNumber(answers.minAge, 20, 100) &&
       validNumber(answers.maxAge, 20, 100) &&
       maxAge >= minAge,
-    validNumber(answers.minHeightFeet, 3, 8) &&
-      validNumber(answers.minHeightInches, 0, 11) &&
-      validNumber(answers.maxHeightFeet, 3, 8) &&
-      validNumber(answers.maxHeightInches, 0, 11) &&
-      maxHeight >= minHeight,
-    hasText(answers.minEducation),
-    hasText(answers.idealEducation) && educationOkay,
-    hasList(answers.dateReligion),
-    hasText(answers.religionImportance),
+    answers.heightPreference === 'No' ||
+      (answers.heightPreference === 'Yes' &&
+        validNumber(answers.minHeightFeet, 3, 8) &&
+        validNumber(answers.minHeightInches, 0, 11) &&
+        validNumber(answers.maxHeightFeet, 3, 8) &&
+        validNumber(answers.maxHeightInches, 0, 11) &&
+        maxHeight >= minHeight),
     hasList(answers.dateGender) &&
       (!(answers.dateGender as string[]).includes('Other') ||
         hasText(answers.dateGenderOther)),
     hasList(answers.dateRace),
-    hasText(answers.raceImportance),
+    hasList(answers.dateReligion),
     hasList(answers.datePolitics) &&
       (!(answers.datePolitics as string[]).includes('Other') ||
         hasText(answers.datePoliticsOther)),
-    hasText(answers.politicsImportance),
+    hasList(answers.dateEducation),
     hasText(answers.dateChildren),
     hasText(answers.partnerChildren),
     hasList(answers.dateAlcohol),
-    hasText(answers.alcoholImportance),
     hasList(answers.dateNicotine),
-    hasText(answers.nicotineImportance),
     hasList(answers.dateCannabis),
-    hasText(answers.cannabisImportance),
     hasList(answers.dateExercise),
-    hasText(answers.exerciseImportance),
     hasList(answers.datePets),
-    hasText(answers.petsImportance),
   ];
-  return screenCompletions[considerationScreenOrder[index]] ?? false;
+  return screenCompletions[index] ?? false;
+}
+
+function strengthScreenComplete(index: number, answers: Answers) {
+  if (index === 0) return true;
+  if (index === 1)
+    return identityDimensions.every((dimension) =>
+      hasText(answers[identityAnswerKey(dimension)]),
+    );
+  const definingQualities = (answers.definingQualities as string[]) || [];
+  return definingQualities.length === 3;
+}
+
+function flexibilityComplete(answers: Answers) {
+  const constrained = flexibilityDetails(answers).filter(
+    (item) => !item.isUnrestricted,
+  );
+  if (constrained.length === 0) return true;
+  return hasList(answers.flexFirm) && hasList(answers.flexStrong);
 }
 
 function moduleComplete(module: number, answers: Answers) {
@@ -1237,21 +1532,16 @@ function moduleComplete(module: number, answers: Answers) {
       aboutScreenComplete(index, answers),
     );
   if (module === 2)
+    return (
+      strengthScreenComplete(1, answers) && strengthScreenComplete(2, answers)
+    );
+  if (module === 3)
     return considerationScreens.every((_, index) =>
       considerationScreenComplete(index, answers),
     );
-  if (module === 3) return pointsTotal(answers.selfPoints) === 100;
-  if (module === 4) return pointsTotal(answers.partnerPoints) === 100;
-  if (module === 5)
-    return (
-      hasList(answers.chooseMe, 3) &&
-      (answers.chooseMe as string[]).length === 3
-    );
+  if (module === 4) return flexibilityComplete(answers);
+  if (module === 5) return pointsTotal(answers.partnerPoints) === 100;
   if (module === 6)
-    return [0, 1, 2, 3, 4].every((index) =>
-      hasText(answers[`scenario${index}`]),
-    );
-  if (module === 7)
     return (
       hasList(answers.keep5, 5) &&
       (answers.keep5 as string[]).length === 5 &&
@@ -1259,6 +1549,15 @@ function moduleComplete(module: number, answers: Answers) {
       (answers.keep3 as string[]).length === 3 &&
       hasText(answers.keep1) &&
       (answers.keep3 as string[]).includes(answers.keep1 as string)
+    );
+  if (module === 7)
+    return [0, 1, 2, 3, 4, 5].every((index) =>
+      hasText(answers[`scenario${index}`]),
+    );
+  if (module === 8)
+    return (
+      hasList(answers.chooseMe, 3) &&
+      (answers.chooseMe as string[]).length === 3
     );
   return true;
 }
@@ -1351,7 +1650,7 @@ function AboutYouScreen({
           options={religionOptions}
           value={answers.religion}
           onChange={(value) => setAnswer('religion', value)}
-          singleColumn
+          twoColumn
         />
       </Question>
       {answers.religion === 'Other' && (
@@ -1576,78 +1875,41 @@ function ConsiderationScreen({
         </label>
       </div>
     </Question>,
-    <Question
-      key="height-range"
-      title="What height range would you consider dating?"
-    >
-      <div className="ff-range-pair ff-height-range">
-        <div>
-          <strong>Minimum height</strong>
-          <HeightFields
-            prefix="minHeight"
-            answers={answers}
-            setAnswer={setAnswer}
-            startAtZero
-          />
+    <div key="height-range" className="ff-stack">
+      <Question title="Do you have a height range preference?">
+        <Choices
+          options={['Yes', 'No']}
+          value={answers.heightPreference}
+          onChange={(value) => setAnswer('heightPreference', value)}
+        />
+      </Question>
+      {answers.heightPreference === 'Yes' && (
+        <div className="ff-follow-up">
+          <Question title="What height range would you consider dating?">
+            <div className="ff-range-pair ff-height-range">
+              <div>
+                <strong>Minimum height</strong>
+                <HeightFields
+                  prefix="minHeight"
+                  answers={answers}
+                  setAnswer={setAnswer}
+                  startAtZero
+                />
+              </div>
+              <div>
+                <strong>Maximum height</strong>
+                <HeightFields
+                  prefix="maxHeight"
+                  answers={answers}
+                  setAnswer={setAnswer}
+                  startAtZero
+                />
+              </div>
+            </div>
+          </Question>
         </div>
-        <div>
-          <strong>Maximum height</strong>
-          <HeightFields
-            prefix="maxHeight"
-            answers={answers}
-            setAnswer={setAnswer}
-            startAtZero
-          />
-        </div>
-      </div>
-    </Question>,
-    <Question
-      key="min-education"
-      title="What is the minimum completed education level you would consider in a potential partner?"
-    >
-      <Choices
-        options={educationOptions}
-        value={answers.minEducation}
-        onChange={(value) => setAnswer('minEducation', value)}
-        singleColumn
-      />
-    </Question>,
-    <Question
-      key="ideal-education"
-      title="What is your ideal education level for a partner?"
-    >
-      <Choices
-        options={educationOptions}
-        value={answers.idealEducation}
-        onChange={(value) => setAnswer('idealEducation', value)}
-        singleColumn
-      />
-    </Question>,
-    <Question
-      key="date-religion"
-      title="Which religious, spiritual, and or worldview identities would you consider in a dating partner?"
-      hint="Select all that apply."
-    >
-      <Choices
-        options={considerationReligionOptions}
-        value={answers.dateReligion}
-        onChange={(value) => setAnswer('dateReligion', value)}
-        multi
-        exclusive="Any religion, spirituality, or worldview"
-        singleColumn
-      />
-    </Question>,
-    <Question
-      key="religion-importance"
-      title="How important is a potential partner’s religion, spirituality, or worldview when deciding whether to date them?"
-    >
-      <Choices
-        options={importanceOptions}
-        value={answers.religionImportance}
-        onChange={(value) => setAnswer('religionImportance', value)}
-        singleColumn
-      />
-    </Question>,
+      )}
+    </div>,
     <div key="date-gender" className="ff-stack">
       <Question
         title="What genders would you consider dating?"
@@ -1697,14 +1959,17 @@ function ConsiderationScreen({
       />
     </Question>,
     <Question
-      key="race-importance"
-      title="How important is racial/ethnic background to you when choosing a partner?"
+      key="date-religion"
+      title="Which religious, spiritual, and or worldview identities would you consider in a dating partner?"
+      hint="Select all that apply."
     >
       <Choices
-        options={importanceOptions}
-        value={answers.raceImportance}
-        onChange={(value) => setAnswer('raceImportance', value)}
-        singleColumn
+        options={considerationReligionOptions}
+        value={answers.dateReligion}
+        onChange={(value) => setAnswer('dateReligion', value)}
+        multi
+        exclusive="Any religion, spirituality, or worldview"
+        twoColumn
       />
     </Question>,
     <div key="date-politics" className="ff-stack">
@@ -1735,13 +2000,16 @@ function ConsiderationScreen({
       )}
     </div>,
     <Question
-      key="politics-importance"
-      title="How important is political alignment?"
+      key="date-education"
+      title="What education levels would you consider in a potential partner?"
+      hint="Select all that apply."
     >
       <Choices
-        options={importanceOptions}
-        value={answers.politicsImportance}
-        onChange={(value) => setAnswer('politicsImportance', value)}
+        options={[...educationOptions, 'Any education level']}
+        value={answers.dateEducation}
+        onChange={(value) => setAnswer('dateEducation', value)}
+        multi
+        exclusive="Any education level"
         singleColumn
       />
     </Question>,
@@ -1783,17 +2051,6 @@ function ConsiderationScreen({
       />
     </Question>,
     <Question
-      key="alcohol-importance"
-      title="How important is a potential partner’s alcohol use habits?"
-    >
-      <Choices
-        options={importanceOptions}
-        value={answers.alcoholImportance}
-        onChange={(value) => setAnswer('alcoholImportance', value)}
-        singleColumn
-      />
-    </Question>,
-    <Question
       key="date-nicotine"
       title="Which nicotine use habits would you consider in a partner?"
       hint="Select all that apply."
@@ -1812,17 +2069,6 @@ function ConsiderationScreen({
         onChange={(value) => setAnswer('dateNicotine', value)}
         multi
         exclusive="Any nicotine-use habit"
-        singleColumn
-      />
-    </Question>,
-    <Question
-      key="nicotine-importance"
-      title="How important is a potential partner’s nicotine use habits?"
-    >
-      <Choices
-        options={importanceOptions}
-        value={answers.nicotineImportance}
-        onChange={(value) => setAnswer('nicotineImportance', value)}
         singleColumn
       />
     </Question>,
@@ -1849,17 +2095,6 @@ function ConsiderationScreen({
       />
     </Question>,
     <Question
-      key="cannabis-importance"
-      title="How important is a potential partner’s cannabis use habits?"
-    >
-      <Choices
-        options={importanceOptions}
-        value={answers.cannabisImportance}
-        onChange={(value) => setAnswer('cannabisImportance', value)}
-        singleColumn
-      />
-    </Question>,
-    <Question
       key="date-exercise"
       title="What exercise habits would you consider in a partner?"
       hint="Select all that apply."
@@ -1871,23 +2106,12 @@ function ConsiderationScreen({
           'Exercises 3–4 times per week',
           'Exercises 5+ times per week',
           'Competitive athlete',
-          'Any activity level',
+          'Any exercise habit',
         ]}
         value={answers.dateExercise}
         onChange={(value) => setAnswer('dateExercise', value)}
         multi
-        exclusive="Any activity level"
-        singleColumn
-      />
-    </Question>,
-    <Question
-      key="exercise-importance"
-      title="How important are a potential partner’s exercise habits?"
-    >
-      <Choices
-        options={importanceOptions}
-        value={answers.exerciseImportance}
-        onChange={(value) => setAnswer('exerciseImportance', value)}
+        exclusive="Any exercise habit"
         singleColumn
       />
     </Question>,
@@ -1913,19 +2137,187 @@ function ConsiderationScreen({
         singleColumn
       />
     </Question>,
-    <Question
-      key="pets-importance"
-      title="How important is a potential partner's pet ownership situation when deciding whether to date them?"
-    >
-      <Choices
-        options={importanceOptions}
-        value={answers.petsImportance}
-        onChange={(value) => setAnswer('petsImportance', value)}
-        singleColumn
-      />
-    </Question>,
   ];
-  return screens[considerationScreenOrder[index]];
+  return screens[index];
+}
+
+function StrengthsScreen({
+  index,
+  answers,
+  setAnswer,
+}: {
+  index: number;
+  answers: Answers;
+  setAnswer: (key: string, value: AnswerValue) => void;
+}) {
+  if (index === 0)
+    return (
+      <section className="ff-strengths-frame ff-self-intro">
+        <p>
+          Each pair describes two valid ways of approaching life. Think about
+          who you are today—not who you aspire to become. There are no ideal
+          answers.
+        </p>
+      </section>
+    );
+  if (index === 1)
+    return (
+      <section className="ff-strengths-frame ff-strength-rating-screen">
+        <h3>
+          For each pair, choose the point that feels closer to how you usually
+          behave.
+        </h3>
+        <div className="ff-strength-self-cards">
+          {identityDimensions.map((dimension) => {
+            const answerKey = identityAnswerKey(dimension);
+            const options = identityScaleOptions(dimension);
+            return (
+              <fieldset className="ff-strength-self-card" key={dimension.key}>
+                <legend>
+                  {dimension.first} or {dimension.second}?
+                </legend>
+                <div className="ff-identity-poles">
+                  <p>
+                    <strong>{dimension.first}</strong>
+                    <span>{dimension.firstDescription}</span>
+                  </p>
+                  <p>
+                    <strong>{dimension.second}</strong>
+                    <span>{dimension.secondDescription}</span>
+                  </p>
+                </div>
+                <RadioGroup
+                  aria-label={`Which is more like you: ${dimension.first} or ${dimension.second}?`}
+                  value={(answers[answerKey] as string) || ''}
+                  onValueChange={(value) => setAnswer(answerKey, value)}
+                  className="ff-strength-self-options"
+                >
+                  {options.map((option, scaleIndex) => {
+                    const id = `${answerKey}-${scaleIndex + 1}`;
+                    const selected = answers[answerKey] === option;
+                    return (
+                      <label
+                        htmlFor={id}
+                        className={selected ? 'is-selected' : ''}
+                        key={option}
+                      >
+                        <RadioGroupItem id={id} value={option} />
+                        <span aria-hidden="true">
+                          {identityScaleDisplayLabels[scaleIndex]}
+                        </span>
+                        <span className="ff-visually-hidden">{option}</span>
+                      </label>
+                    );
+                  })}
+                </RadioGroup>
+              </fieldset>
+            );
+          })}
+        </div>
+      </section>
+    );
+  const identityDescriptions = identityDimensions.map((dimension) =>
+    identityDescriptor(dimension, answers[identityAnswerKey(dimension)]),
+  );
+  return (
+    <Question
+      title="Which three descriptions feel most central to how you understand yourself?"
+      description="These descriptions were generated from your previous answers. Choose exactly three."
+      hint={`${((answers.definingQualities as string[]) || []).length} of 3 selected`}
+    >
+      <div className="ff-defining-quality-options">
+        <Choices
+          options={identityDescriptions}
+          value={answers.definingQualities}
+          onChange={(value) => setAnswer('definingQualities', value)}
+          multi
+          max={3}
+          twoColumn
+          cards
+        />
+      </div>
+    </Question>
+  );
+}
+
+function FlexibilityChoices({
+  options,
+  value,
+  onChange,
+}: {
+  options: ReturnType<typeof flexibilityDetails>;
+  value?: AnswerValue;
+  onChange: (value: string[]) => void;
+}) {
+  const selected = Array.isArray(value) ? value : [];
+  const choices = [...options.map((item) => item.category), 'None of these'];
+  const context = new Map<string, string>(
+    options.map((item) => [item.category, item.response]),
+  );
+  return (
+    <div className="ff-choice-grid ff-single-column ff-selection-cards ff-flexibility-choices">
+      {choices.map((option) => {
+        const active = selected.includes(option);
+        const noneSelected = selected.includes('None of these');
+        const disabled = noneSelected && option !== 'None of these';
+        return (
+          <label
+            className={`ff-choice ${active ? 'is-selected' : ''} ${disabled ? 'is-disabled' : ''}`}
+            key={option}
+          >
+            <Checkbox
+              checked={active}
+              disabled={disabled}
+              onCheckedChange={() => {
+                if (active)
+                  return onChange(selected.filter((item) => item !== option));
+                if (option === 'None of these') return onChange([option]);
+                onChange([
+                  ...selected.filter((item) => item !== 'None of these'),
+                  option,
+                ]);
+              }}
+            />
+            <span className="ff-flexibility-option-copy">
+              <strong>{option}</strong>
+              {context.has(option) && <small>{context.get(option)}</small>}
+            </span>
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+function FlexibilitySummary({ answers }: { answers: Answers }) {
+  const summary = flexibilitySummary(answers);
+  return (
+    <div className="ff-flexibility-summary">
+      {(['Firm', 'Strong', 'Flexible'] as const).map((classification) => (
+        <section key={classification}>
+          <h3>{classification}</h3>
+          <p className="ff-flex-definition">
+            {classification === 'Firm'
+              ? 'I am unlikely or unwilling to compromise on these.'
+              : classification === 'Strong'
+                ? 'These matter to me, but exceptions are possible.'
+                : 'I would be willing to overlook these if someone strongly matched what I wanted elsewhere.'}
+          </p>
+          <div className="ff-flexibility-summary-list">
+            {summary
+              .filter((item) => item.classification === classification)
+              .map((item) => (
+                <article key={item.category}>
+                  <strong>{item.category}</strong>
+                  <span>{item.response}</span>
+                  {item.isUnrestricted && <small>No preference selected</small>}
+                </article>
+              ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
 }
 
 export default function FriendsFirst() {
@@ -2003,6 +2395,45 @@ export default function FriendsFirst() {
         clear('dateGenderOther');
       if (key === 'datePolitics' && !(value as string[]).includes('Other'))
         clear('datePoliticsOther');
+      const datingPoolKeys = new Set([
+        'heightPreference',
+        'minHeightFeet',
+        'minHeightInches',
+        'maxHeightFeet',
+        'maxHeightInches',
+        'dateRace',
+        'dateReligion',
+        'datePolitics',
+        'dateEducation',
+        'dateAlcohol',
+        'dateNicotine',
+        'dateCannabis',
+        'dateExercise',
+        'datePets',
+      ]);
+      if (key === 'heightPreference' && value === 'No') {
+        next.heightNoPreference = 'No preference';
+        clear(
+          'minHeightFeet',
+          'minHeightInches',
+          'maxHeightFeet',
+          'maxHeightInches',
+        );
+      }
+      if (key === 'heightPreference' && value === 'Yes')
+        clear('heightNoPreference');
+      if (key.startsWith('identity-')) clear('definingQualities');
+      if (datingPoolKeys.has(key)) clear('flexFirm', 'flexStrong');
+      if (key === 'flexFirm') {
+        const firm = (value as string[]).filter(
+          (item) => item !== 'None of these',
+        );
+        const strong = ((next.flexStrong as string[]) || []).filter(
+          (item) => item === 'None of these' || !firm.includes(item),
+        );
+        if (strong.length > 0) next.flexStrong = strong;
+        else clear('flexStrong');
+      }
       if (key === 'keep5') {
         const keep3 = ((next.keep3 as string[]) || []).filter((item) =>
           (value as string[]).includes(item),
@@ -2025,15 +2456,25 @@ export default function FriendsFirst() {
       return aboutOverview
         ? moduleComplete(1, answers)
         : aboutScreenComplete(substep, answers);
-    if (step === 2) {
+    if (step === 2) return strengthScreenComplete(substep, answers);
+    if (step === 3) {
       if (considerationIntro) return true;
       return considerationOverview
-        ? moduleComplete(2, answers)
+        ? moduleComplete(3, answers)
         : considerationScreenComplete(substep, answers);
     }
-    if (step === 6)
-      return tradeoffsIntro || hasText(answers[`scenario${substep}`]);
-    if (step === 7) {
+    if (step === 4) {
+      const constrained = flexibilityDetails(answers).filter(
+        (item) => !item.isUnrestricted,
+      );
+      if (substep === 1)
+        return constrained.length === 0 || hasList(answers.flexFirm);
+      if (substep === 2)
+        return constrained.length === 0 || hasList(answers.flexStrong);
+      return true;
+    }
+    if (step === 5) return moduleComplete(5, answers);
+    if (step === 6) {
       if (substep === 0)
         return (
           hasList(answers.keep5, 5) && (answers.keep5 as string[]).length === 5
@@ -2047,7 +2488,9 @@ export default function FriendsFirst() {
         ((answers.keep3 as string[]) || []).includes(answers.keep1 as string)
       );
     }
-    if (step >= 3 && step <= 5) return moduleComplete(step, answers);
+    if (step === 7)
+      return tradeoffsIntro || hasText(answers[`scenario${substep}`]);
+    if (step === 8) return moduleComplete(step, answers);
     return true;
   }, [
     aboutOverview,
@@ -2075,7 +2518,7 @@ export default function FriendsFirst() {
       setShowValidation(true);
       if (
         !(step === 1 && aboutOverview) &&
-        !(step === 2 && considerationOverview)
+        !(step === 3 && considerationOverview)
       )
         focusCurrentQuestion();
       return;
@@ -2084,8 +2527,6 @@ export default function FriendsFirst() {
     if (step === 1 && aboutOverview) {
       setStep(2);
       setSubstep(0);
-      setConsiderationIntro(true);
-      setConsiderationOverview(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -2104,19 +2545,32 @@ export default function FriendsFirst() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (step === 2 && considerationIntro) {
+    if (step === 2 && substep < 2) {
+      setSubstep((value) => value + 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (step === 2) {
+      setStep(3);
+      setSubstep(0);
+      setConsiderationIntro(true);
+      setConsiderationOverview(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (step === 3 && considerationIntro) {
       setConsiderationIntro(false);
       setConsiderationOverview(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (step === 2 && considerationOverview) {
-      setStep(3);
+    if (step === 3 && considerationOverview) {
+      setStep(4);
       setSubstep(0);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (step === 2) {
+    if (step === 3) {
       const sectionScreens = considerationScreens
         .map((section, index) =>
           section === considerationScreens[substep] ? index : -1,
@@ -2131,25 +2585,36 @@ export default function FriendsFirst() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+    if (step === 4 && substep < 3) {
+      setSubstep((value) => value + 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (step === 6 && substep < 2) {
+      setSubstep((value) => value + 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     if (step === 5) {
       setStep(6);
+      setSubstep(0);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (step === 6) {
+      setStep(7);
       setSubstep(0);
       setTradeoffsIntro(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (step === 6 && tradeoffsIntro) {
+    if (step === 7 && tradeoffsIntro) {
       setTradeoffsIntro(false);
       setSubstep(0);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (step === 6 && substep < scenarios.length - 1) {
-      setSubstep((value) => value + 1);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-    if (step === 7 && substep < 2) {
+    if (step === 7 && substep < scenarios.length - 1) {
       setSubstep((value) => value + 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -2164,6 +2629,7 @@ export default function FriendsFirst() {
   });
 
   const handleSingleChoiceSelection = (value: string) => {
+    if (step === 3 && substep === 1 && value === 'Yes') return;
     const revealsFollowUp =
       step === 1 &&
       ((substep === 2 && value === 'Prefer to Self-describe') ||
@@ -2201,7 +2667,16 @@ export default function FriendsFirst() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (step === 2 && !considerationIntro && !considerationOverview) {
+    if (step === 2) {
+      if (substep > 0) setSubstep((value) => value - 1);
+      else {
+        setStep(1);
+        setAboutOverview(true);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (step === 3 && !considerationIntro && !considerationOverview) {
       const sectionScreens = considerationScreens
         .map((section, index) =>
           section === considerationScreens[substep] ? index : -1,
@@ -2216,33 +2691,41 @@ export default function FriendsFirst() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (step === 2 && considerationOverview) {
+    if (step === 3 && considerationOverview) {
       setConsiderationIntro(true);
       setConsiderationOverview(false);
-    } else if (step === 2) {
-      setStep(1);
-      setAboutOverview(true);
     } else if (step === 3) {
       setStep(2);
-      setConsiderationIntro(false);
-      setConsiderationOverview(true);
+      setSubstep(2);
+    } else if (step === 4) {
+      if (substep > 0) setSubstep((value) => value - 1);
+      else {
+        setStep(3);
+        setConsiderationIntro(false);
+        setConsiderationOverview(true);
+      }
+    } else if (step === 5) {
+      setStep(4);
+      setSubstep(3);
     } else if (step === 6) {
-      if (tradeoffsIntro) {
+      if (substep > 0) setSubstep((value) => value - 1);
+      else {
         setStep(5);
+        setSubstep(0);
+      }
+    } else if (step === 7) {
+      if (tradeoffsIntro) {
+        setStep(6);
         setSubstep(0);
       } else if (substep > 0) {
         setSubstep((value) => value - 1);
       } else {
         setTradeoffsIntro(true);
       }
-    } else if (step === 7) {
-      if (substep > 0) {
-        setSubstep((value) => value - 1);
-      } else {
-        setStep(6);
-        setSubstep(scenarios.length - 1);
-        setTradeoffsIntro(false);
-      }
+    } else if (step === 8) {
+      setStep(7);
+      setSubstep(scenarios.length - 1);
+      setTradeoffsIntro(false);
     } else {
       setStep((value) => Math.max(0, value - 1));
       setSubstep(0);
@@ -2250,7 +2733,7 @@ export default function FriendsFirst() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const completeSurvey = () => {
-    const incompleteModule = [1, 2, 3, 4, 5, 6, 7].find(
+    const incompleteModule = [1, 2, 3, 4, 5, 6, 7, 8].find(
       (module) => !moduleComplete(module, answers),
     );
     if (incompleteModule) {
@@ -2260,22 +2743,36 @@ export default function FriendsFirst() {
               (_, index) => !aboutScreenComplete(index, answers),
             )
           : incompleteModule === 2
-            ? considerationScreens.findIndex(
-                (_, index) => !considerationScreenComplete(index, answers),
-              )
-            : incompleteModule === 6
-              ? scenarios.findIndex(
-                  (_, index) => !hasText(answers[`scenario${index}`]),
+            ? strengthScreenComplete(1, answers)
+              ? 2
+              : 1
+            : incompleteModule === 3
+              ? considerationScreens.findIndex(
+                  (_, index) => !considerationScreenComplete(index, answers),
                 )
-              : 0;
+              : incompleteModule === 4
+                ? !hasList(answers.flexFirm)
+                  ? 1
+                  : 2
+                : incompleteModule === 6
+                  ? !hasList(answers.keep5, 5)
+                    ? 0
+                    : !hasList(answers.keep3, 3)
+                      ? 1
+                      : 2
+                  : incompleteModule === 7
+                    ? scenarios.findIndex(
+                        (_, index) => !hasText(answers[`scenario${index}`]),
+                      )
+                    : 0;
       setStep(incompleteModule);
       setSubstep(Math.max(0, missingScreen));
       if (incompleteModule === 1) setAboutOverview(false);
-      if (incompleteModule === 2) {
+      if (incompleteModule === 3) {
         setConsiderationIntro(false);
         setConsiderationOverview(false);
       }
-      if (incompleteModule === 6) setTradeoffsIntro(false);
+      if (incompleteModule === 7) setTradeoffsIntro(false);
       setShowValidation(true);
       focusCurrentQuestion();
       return;
@@ -2357,17 +2854,26 @@ export default function FriendsFirst() {
           ),
         ),
       );
-    } else if (target === 'pool-intro') {
+    } else if (target === 'self-intro') {
       setStep(2);
+      setSubstep(0);
+    } else if (target === 'strengths-section-1') {
+      setStep(2);
+      setSubstep(1);
+    } else if (target === 'strengths-section-2') {
+      setStep(2);
+      setSubstep(2);
+    } else if (target === 'pool-intro') {
+      setStep(3);
       setSubstep(0);
       setConsiderationIntro(true);
     } else if (target === 'pool-overview') {
-      setStep(2);
+      setStep(3);
       setSubstep(0);
       setConsiderationOverview(true);
     } else if (target.startsWith('pool-')) {
       const section = target.replace('pool-', '');
-      setStep(2);
+      setStep(3);
       setSubstep(
         Math.max(
           0,
@@ -2377,15 +2883,18 @@ export default function FriendsFirst() {
         ),
       );
     } else if (target === 'tradeoffs-intro') {
-      setStep(6);
+      setStep(7);
       setSubstep(0);
       setTradeoffsIntro(true);
     } else if (target.startsWith('challenge-')) {
-      setStep(6);
+      setStep(7);
       setSubstep(Number(target.replace('challenge-', '')));
     } else if (target.startsWith('essentials-')) {
-      setStep(7);
+      setStep(6);
       setSubstep(Number(target.replace('essentials-', '')));
+    } else if (target.startsWith('flexibility-')) {
+      setStep(4);
+      setSubstep(Number(target.replace('flexibility-', '')));
     } else {
       setStep(Number(target.replace('module-', '')));
       setSubstep(0);
@@ -2409,11 +2918,26 @@ export default function FriendsFirst() {
         </option>
         <option value="home">Homepage</option>
         <option value="privacy">Privacy Notice</option>
-        <option value="about-overview">About You: Sections</option>
-        <option value="about-basics">About You: Basics</option>
-        <option value="about-identity">About You: Identity</option>
-        <option value="about-lifestyle">About You: Lifestyle</option>
-        <option value="about-family-pets">About You: Family &amp; Pets</option>
+        <option value="about-overview">
+          Let&apos;s Start with You: Sections
+        </option>
+        <option value="about-basics">Let&apos;s Start with You: Basics</option>
+        <option value="about-identity">
+          Let&apos;s Start with You: Identity
+        </option>
+        <option value="about-lifestyle">
+          Let&apos;s Start with You: Lifestyle
+        </option>
+        <option value="about-family-pets">
+          Let&apos;s Start with You: Family &amp; Pets
+        </option>
+        <option value="self-intro">How You See Yourself: Introduction</option>
+        <option value="strengths-section-1">
+          How You See Yourself: Section 1
+        </option>
+        <option value="strengths-section-2">
+          How You See Yourself: Section 2
+        </option>
         <option value="pool-intro">Your Dating Pool: Introduction</option>
         <option value="pool-overview">Your Dating Pool: Sections</option>
         <option value="pool-basics">Your Dating Pool: Basics</option>
@@ -2422,26 +2946,29 @@ export default function FriendsFirst() {
         <option value="pool-family-pets">
           Your Dating Pool: Family &amp; Pets
         </option>
-        <option value="module-3">Your Strengths</option>
-        <option value="module-4">What Matters Most</option>
-        <option value="module-5">Through Their Eyes</option>
+        <option value="flexibility-0">Flexibility: Introduction</option>
+        <option value="flexibility-1">Flexibility: Firm</option>
+        <option value="flexibility-2">Flexibility: Strong</option>
+        <option value="flexibility-3">Flexibility: Summary</option>
+        <option value="module-5">What Matters Most</option>
+        <option value="essentials-0">If You Could Keep…: Round 1</option>
+        <option value="essentials-1">If You Could Keep…: Round 2</option>
+        <option value="essentials-2">If You Could Keep…: Round 3</option>
         <option value="tradeoffs-intro">Who Would You Choose: Intro</option>
         {scenarios.map((_, index) => (
           <option key={index} value={`challenge-${index}`}>
             Who Would You Choose: Challenge {index + 1}
           </option>
         ))}
-        <option value="essentials-0">What&apos;s Essential?: Round 1</option>
-        <option value="essentials-1">What&apos;s Essential?: Round 2</option>
-        <option value="essentials-2">What&apos;s Essential?: Round 3</option>
-        <option value="module-8">Review &amp; Complete</option>
+        <option value="module-8">What Draws People to You?</option>
+        <option value="module-9">Review &amp; Complete</option>
         <option value="archetype">Archetype Results</option>
       </select>
     </label>
   ) : null;
 
   const screenSections =
-    step === 1 ? aboutScreens : step === 2 ? considerationScreens : null;
+    step === 1 ? aboutScreens : step === 3 ? considerationScreens : null;
   const currentSection = screenSections?.[substep];
   const currentSectionScreens = currentSection
     ? screenSections
@@ -2487,6 +3014,16 @@ export default function FriendsFirst() {
             : 'Not started',
     };
   });
+  const flexibilityItems = flexibilityDetails(answers);
+  const constrainedFlexibility = flexibilityItems.filter(
+    (item) => !item.isUnrestricted,
+  );
+  const firmFlexibility = ((answers.flexFirm as string[]) || []).filter(
+    (item) => item !== 'None of these',
+  );
+  const strongFlexibilityOptions = constrainedFlexibility.filter(
+    (item) => !firmFlexibility.includes(item.category),
+  );
   const screenProgress =
     step === 1
       ? Math.round(
@@ -2499,40 +3036,59 @@ export default function FriendsFirst() {
         )
       : step === 2
         ? Math.round(
-            (considerationScreens.filter((_, index) =>
-              considerationScreenComplete(index, answers),
-            ).length /
-              considerationScreens.length) *
+            ((identityDimensions.filter((dimension) =>
+              hasText(answers[identityAnswerKey(dimension)]),
+            ).length +
+              (strengthScreenComplete(2, answers) ? 1 : 0)) /
+              (identityDimensions.length + 1)) *
               100,
           )
-        : step === 6
+        : step === 3
           ? Math.round(
-              (scenarios.filter((_, index) =>
-                hasText(answers[`scenario${index}`]),
+              (considerationScreens.filter((_, index) =>
+                considerationScreenComplete(index, answers),
               ).length /
-                scenarios.length) *
+                considerationScreens.length) *
                 100,
             )
-          : step === 7
+          : step === 4
             ? Math.round(
-                ((((answers.keep5 as string[]) || []).length / 5 +
-                  ((answers.keep3 as string[]) || []).length / 3 +
-                  (hasText(answers.keep1) ? 1 : 0)) /
-                  3) *
+                (((hasList(answers.flexFirm) ? 1 : 0) +
+                  (hasList(answers.flexStrong) ? 1 : 0)) /
+                  2) *
                   100,
               )
-            : Math.round((step / 8) * 100);
+            : step === 5
+              ? Math.min(100, pointsTotal(answers.partnerPoints))
+              : step === 6
+                ? Math.round(
+                    ((((answers.keep5 as string[]) || []).length / 5 +
+                      ((answers.keep3 as string[]) || []).length / 3 +
+                      (hasText(answers.keep1) ? 1 : 0)) /
+                      3) *
+                      100,
+                  )
+                : step === 7
+                  ? Math.round(
+                      (scenarios.filter((_, index) =>
+                        hasText(answers[`scenario${index}`]),
+                      ).length /
+                        scenarios.length) *
+                        100,
+                    )
+                  : step === 8
+                    ? Math.round(
+                        (((answers.chooseMe as string[]) || []).length / 3) *
+                          100,
+                      )
+                    : Math.round((step / 9) * 100);
 
   if (showHome)
     return (
       <>
         {previewNavigation}
         <main className="ff-home">
-          <FriendsFirstLogo
-            variant="hero"
-            className="ff-home-brand"
-            heading
-          />
+          <FriendsFirstLogo variant="hero" className="ff-home-brand" heading />
           <p className="ff-home-tagline">
             <span>Know what you want...</span>
             <span>Find it here</span>
@@ -2558,7 +3114,7 @@ export default function FriendsFirst() {
           onReview={() => {
             setShowArchetype(false);
             setCompleted(false);
-            setStep(8);
+            setStep(9);
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           onDownload={downloadPdf}
@@ -2606,7 +3162,7 @@ export default function FriendsFirst() {
 
   return (
     <main
-      className={`ff-shell ${step === 0 ? 'ff-privacy-theme' : step >= 1 && step <= 8 ? 'ff-about-theme' : ''} ${step === 2 ? 'ff-consideration-theme' : ''} ${step >= 3 && step <= 8 ? 'ff-strengths-theme' : ''} ${step === 8 ? 'ff-review-theme' : ''}`}
+      className={`ff-shell ${step === 0 ? 'ff-privacy-theme' : step >= 1 && step <= 9 ? 'ff-about-theme' : ''} ${step === 3 ? 'ff-consideration-theme' : ''} ${step >= 2 && step <= 9 ? 'ff-strengths-theme' : ''} ${step === 9 ? 'ff-review-theme' : ''}`}
     >
       {previewNavigation}
       <ReviewSummary answers={answers} printable />
@@ -2618,20 +3174,22 @@ export default function FriendsFirst() {
               {step === 0
                 ? 'Privacy Notice'
                 : step === 1
-                  ? 'About You'
+                  ? "Let's Start with You"
                   : step === 2
-                    ? 'Your Dating Pool'
+                    ? 'How You See Yourself'
                     : step === 3
-                      ? 'Your Strengths'
+                      ? 'Your Dating Pool'
                       : step === 4
-                        ? 'What Matters Most'
+                        ? 'What Are You Flexible About?'
                         : step === 5
-                          ? 'Through Their Eyes'
+                          ? 'What Matters Most'
                           : step === 6
-                            ? 'Who Would You Choose'
+                            ? 'If You Could Keep…'
                             : step === 7
-                              ? "What's Essential?"
-                              : 'Review & Complete'}
+                              ? 'Who Would You Choose'
+                              : step === 8
+                                ? 'What Draws People to You?'
+                                : 'Review & Complete'}
             </span>
             <span className="ff-progress-percent">
               {screenProgress}% complete
@@ -2642,38 +3200,25 @@ export default function FriendsFirst() {
         <div className="ff-form">
           {step !== 0 &&
             !(step === 1 && aboutOverview) &&
-            !(step === 2 && considerationIntro) &&
-            !(step === 2 && considerationOverview) && (
+            !(step === 3 && considerationIntro) &&
+            !(step === 3 && considerationOverview) && (
               <header className="ff-heading">
                 <h2>
                   {step === 1 && aboutOverview
-                    ? 'About You'
+                    ? "Let's Start with You"
                     : currentSection || modules[step][0]}
                 </h2>
-                {step === 3 && (
+                {step === 2 && (
                   <p className="ff-section-subheading">
-                    What qualities define you most?
-                  </p>
-                )}
-                {step === 5 && (
-                  <p className="ff-section-subheading">
-                    Imagine your ideal partner is getting to know you. Which
-                    three qualities would most likely make your ideal partner
-                    choose you?
+                    This section explores how you understand yourself.
                   </p>
                 )}
                 {step === 6 && (
                   <p className="ff-section-subheading">
-                    If you could pursue only one of these people, who would you
-                    choose?
-                  </p>
-                )}
-                {step === 7 && (
-                  <p className="ff-section-subheading">
                     Which qualities are essential to you in a long-term partner?
                   </p>
                 )}
-                {step === 8 && (
+                {step === 9 && (
                   <p className="ff-section-subheading">
                     Review your responses before completing the survey.
                   </p>
@@ -2699,11 +3244,11 @@ export default function FriendsFirst() {
           {step === 1 && aboutOverview && (
             <section
               className="ff-selection-screen"
-              aria-label="About You sections"
+              aria-label="Let's Start with You sections"
             >
               <header className="ff-about-heading">
                 <h2>
-                  About You <UserRound aria-hidden="true" />
+                  Let&apos;s Start with You <UserRound aria-hidden="true" />
                 </h2>
                 <p className="ff-section-subheading">
                   Choose a section. You can complete them in any order.
@@ -2759,7 +3304,21 @@ export default function FriendsFirst() {
             </div>
           )}
 
-          {step === 2 && considerationIntro && (
+          {step === 2 && (
+            <div
+              className={`ff-active-screen ${showValidation ? 'has-error' : ''}`}
+            >
+              <AutoAdvanceContext.Provider value={handleSingleChoiceSelection}>
+                <StrengthsScreen
+                  index={substep}
+                  answers={answers}
+                  setAnswer={setAnswer}
+                />
+              </AutoAdvanceContext.Provider>
+            </div>
+          )}
+
+          {step === 3 && considerationIntro && (
             <section className="ff-about-frame ff-consideration-intro ff-pool-frame">
               <header className="ff-about-heading ff-consideration-heading">
                 <h2>Your Dating Pool</h2>
@@ -2769,15 +3328,15 @@ export default function FriendsFirst() {
                 </p>
                 <p>
                   Some categories ask you to select every option you would
-                  consider. Some also ask how important that preference is to
-                  you.
+                  consider. Choose the responses that best reflect your
+                  realistic dating pool.
                 </p>
               </header>
               <Waves className="ff-pool-mark" aria-hidden="true" />
             </section>
           )}
 
-          {step === 2 && considerationOverview && (
+          {step === 3 && considerationOverview && (
             <section
               className="ff-selection-screen"
               aria-label="Your Dating Pool sections"
@@ -2827,7 +3386,7 @@ export default function FriendsFirst() {
             </section>
           )}
 
-          {step === 2 && !considerationIntro && !considerationOverview && (
+          {step === 3 && !considerationIntro && !considerationOverview && (
             <div
               className={`ff-active-screen ${showValidation ? 'has-error' : ''}`}
             >
@@ -3366,26 +3925,63 @@ export default function FriendsFirst() {
             </div>
           )}
 
-          {step === 3 && (
-            <section className="ff-strengths-frame">
-              <div className="ff-instruction">
-                <p>
-                  Imagine your <strong>three</strong> closest friends were asked
-                  to describe your defining qualities. Distribute{' '}
-                  <strong>100</strong> points across the traits below. Allocate
-                  more points to qualities that best reflect who you are and
-                  fewer points to those that are less characteristic of you.
-                </p>
-              </div>
-              <Allocator
-                items={selfTraits}
-                value={answers.selfPoints as Points}
-                onChange={(value) => setAnswer('selfPoints', value)}
-                cardLayout
-              />
+          {step === 4 && (
+            <section className="ff-strengths-frame ff-flexibility-frame">
+              {substep === 0 && (
+                <div className="ff-flexibility-intro">
+                  <p>
+                    Your Dating Pool answers help identify where your
+                    preferences are firm, strong, or flexible.
+                  </p>
+                  <dl>
+                    <div>
+                      <dt>Firm</dt>
+                      <dd>
+                        I am unlikely or unwilling to compromise on these.
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Strong</dt>
+                      <dd>These matter to me, but exceptions are possible.</dd>
+                    </div>
+                    <div>
+                      <dt>Flexible</dt>
+                      <dd>
+                        I would be willing to overlook these if someone strongly
+                        matched what I wanted elsewhere.
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              )}
+              {substep === 1 && (
+                <Question
+                  title="Select any categories that are firm boundaries."
+                  description="Your Dating Pool answer appears beneath each category."
+                >
+                  <FlexibilityChoices
+                    options={constrainedFlexibility}
+                    value={answers.flexFirm}
+                    onChange={(value) => setAnswer('flexFirm', value)}
+                  />
+                </Question>
+              )}
+              {substep === 2 && (
+                <Question
+                  title="Select categories that are strong preferences."
+                  description="Anything left will be classified as Flexible."
+                >
+                  <FlexibilityChoices
+                    options={strongFlexibilityOptions}
+                    value={answers.flexStrong}
+                    onChange={(value) => setAnswer('flexStrong', value)}
+                  />
+                </Question>
+              )}
+              {substep === 3 && <FlexibilitySummary answers={answers} />}
             </section>
           )}
-          {step === 4 && (
+          {step === 5 && (
             <section className="ff-strengths-frame">
               <div className="ff-instruction">
                 Imagine you are evaluating your ideal long-term partner.
@@ -3395,11 +3991,11 @@ export default function FriendsFirst() {
                 items={partnerTraits}
                 value={answers.partnerPoints as Points}
                 onChange={(value) => setAnswer('partnerPoints', value)}
-                cardLayout
+                compact
               />
             </section>
           )}
-          {step === 6 && tradeoffsIntro && (
+          {step === 7 && tradeoffsIntro && (
             <section className="ff-strengths-frame ff-tradeoffs-intro">
               <div className="ff-tradeoffs-copy">
                 <p>
@@ -3427,39 +4023,41 @@ export default function FriendsFirst() {
               </div>
             </section>
           )}
-          {step === 6 && !tradeoffsIntro && (
+          {step === 7 && !tradeoffsIntro && (
             <section
               className={`ff-strengths-frame ff-tradeoffs-frame ff-active-screen ${showValidation ? 'has-error' : ''}`}
             >
-              <p className="ff-challenge-count">
-                Challenge {substep + 1} of {scenarios.length}
+              <p className="ff-scenario-introduction">
+                {scenarios[substep].introduction}
               </p>
               <div className="ff-profiles">
                 <article>
                   <span>Partner A</span>
                   <ul>
-                    {scenarios[substep][0].map((item) => (
+                    {scenarios[substep].partnerA.map((item) => (
                       <li key={item}>{item}</li>
                     ))}
                   </ul>
                 </article>
-                <div>vs.</div>
                 <article>
                   <span>Partner B</span>
                   <ul>
-                    {scenarios[substep][1].map((item) => (
+                    {scenarios[substep].partnerB.map((item) => (
                       <li key={item}>{item}</li>
                     ))}
                   </ul>
                 </article>
               </div>
+              <p className="ff-scenario-question">
+                {scenarios[substep].question}
+              </p>
               <TradeoffScale
                 value={answers[`scenario${substep}`]}
                 onChange={handleTradeoffSelection}
               />
             </section>
           )}
-          {step === 7 && (
+          {step === 6 && (
             <section
               className={`ff-strengths-frame ff-priority-frame ff-priority-round-${substep + 1} ff-active-screen`}
             >
@@ -3544,24 +4142,24 @@ export default function FriendsFirst() {
               )}
             </section>
           )}
-          {step === 5 && (
-            <section className="ff-strengths-frame ff-reciprocal-frame">
+          {step === 8 && (
+            <section className="ff-strengths-frame ff-reciprocal-frame ff-draws-frame">
               <fieldset
                 className={`ff-question ${showValidation ? 'has-error' : ''}`}
               >
                 <legend className="ff-visually-hidden">
-                  Choose three qualities that would make your ideal partner
-                  choose you.
+                  Imagine someone is getting to know you. Which three qualities
+                  do you believe are most likely to draw them toward you?
                 </legend>
                 <p className="ff-reciprocal-instruction">
-                  Choose three qualities from the list below that best answer
-                  the question, even if none feel like a perfect fit.
+                  Imagine someone is getting to know you. Which three qualities
+                  do you believe are most likely to draw them toward you?
                 </p>
                 <p className="ff-hint">
                   {((answers.chooseMe as string[]) || []).length} of 3 selected
                 </p>
                 <Choices
-                  options={selfTraits}
+                  options={drawTraits}
                   value={answers.chooseMe}
                   onChange={(value) => setAnswer('chooseMe', value)}
                   multi
@@ -3571,7 +4169,7 @@ export default function FriendsFirst() {
               </fieldset>
             </section>
           )}
-          {step === 8 && (
+          {step === 9 && (
             <section className="ff-strengths-frame ff-review-wrap">
               <div className="ff-review-toolbar">
                 <p>
@@ -3587,9 +4185,14 @@ export default function FriendsFirst() {
           )}
 
           <footer className="ff-footer">
-            <Button variant="outline" size="lg" onClick={goBack}>
+            <Button
+              className="ff-back-button"
+              variant="outline"
+              size="lg"
+              onClick={goBack}
+            >
               {(step === 1 && !aboutOverview && currentSectionQuestion === 1) ||
-              (step === 2 &&
+              (step === 3 &&
                 !considerationIntro &&
                 !considerationOverview &&
                 currentSectionQuestion === 1)
@@ -3601,25 +4204,15 @@ export default function FriendsFirst() {
                 <Check />{' '}
                 {loaded ? 'Saved on this device' : 'Loading responses'}
               </span>
-              {step < 8 &&
-              !(step === 1 && aboutOverview && !canContinue) &&
-              !(step === 2 && considerationOverview && !canContinue) ? (
+              {step < 9 && canContinue ? (
                 <Button
-                  className={
-                    (step === 1 && aboutOverview) ||
-                    (step === 2 && considerationOverview)
-                      ? 'ff-about-next'
-                      : undefined
-                  }
+                  className="ff-continue-button"
                   size="lg"
                   onClick={continueForward}
                 >
-                  {(step === 1 && aboutOverview) ||
-                  (step === 2 && considerationOverview)
-                    ? 'NEXT'
-                    : 'Continue'}
+                  Continue
                 </Button>
-              ) : step === 8 ? (
+              ) : step === 9 ? (
                 <Button size="lg" onClick={completeSurvey}>
                   Complete survey
                 </Button>
@@ -3628,8 +4221,8 @@ export default function FriendsFirst() {
             {showValidation && !canContinue && step > 0 && (
               <p className="ff-validation">
                 {(step === 1 && aboutOverview) ||
-                (step === 2 && considerationOverview)
-                  ? `Complete each ${step === 1 ? 'About You' : 'Your Dating Pool'} section before continuing. Choose a section marked Needs attention.`
+                (step === 3 && considerationOverview)
+                  ? `Complete each ${step === 1 ? "Let's Start with You" : 'Your Dating Pool'} section before continuing. Choose a section marked Needs attention.`
                   : 'Complete this question before continuing. We moved focus to the response that needs attention.'}
               </p>
             )}
