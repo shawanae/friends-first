@@ -118,11 +118,11 @@
   --ff-space-heading-subheading: 12px;
   --ff-space-heading-content: 42px;
   --ff-space-question: 24px;
-  --ff-type-module-heading: clamp(42px, 5.5vw, 68px);
-  --ff-type-subheading: clamp(17px, 1.8vw, 23px);
-  --ff-type-instruction: clamp(16px, 1.6vw, 20px);
-  --ff-type-question: clamp(20px, 2.2vw, 30px);
-  --ff-type-option: clamp(17px, 1.8vw, 22px);
+  --ff-type-module-heading: 64px;
+  --ff-type-subheading: 20px;
+  --ff-type-instruction: 18px;
+  --ff-type-question: 26px;
+  --ff-type-option: 17px;
   min-height: 100vh;
   color: var(--ink);
   background:
@@ -433,8 +433,9 @@
   max-width: 660px;
   margin: var(--ff-space-heading-subheading) 0 0;
   color: var(--muted);
-  font-size: 16px;
-  line-height: 1.65;
+  font-family: 'Manrope', 'Segoe UI', sans-serif !important;
+  font-size: var(--ff-type-subheading);
+  line-height: 1.5;
 }
 .ff-stack {
   display: grid;
@@ -779,7 +780,7 @@
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .ff-save-note svg {
   width: 14px;
@@ -999,11 +1000,11 @@
 .ff-success {
   color: var(--ff-contrast);
   background: var(--ff-content);
-  font-family: 'Segoe UI', Arial, sans-serif;
+  font-family: 'Manrope', 'Segoe UI', sans-serif;
 }
 .ff-shell *,
 .ff-success * {
-  font-family: 'Segoe UI', Arial, sans-serif !important;
+  font-family: 'Manrope', 'Segoe UI', sans-serif !important;
 }
 .ff-main {
   margin-left: 0;
@@ -1289,7 +1290,7 @@
 }
 .ff-logo--hero .ff-logo-wordmark {
   color: var(--ff-content);
-  font-size: clamp(64px, 8vw, 104px);
+  font-size: 92px;
   text-align: center;
   letter-spacing: -0.04em;
 }
@@ -1305,7 +1306,7 @@
   margin: 0;
   color: var(--ff-content);
   font-family: 'Montserrat', 'Segoe UI', sans-serif;
-  font-size: clamp(16px, 1.6vw, 22px);
+  font-size: 18px;
   font-weight: 500;
   line-height: 1.35;
   letter-spacing: 0.1em;
@@ -1391,6 +1392,7 @@
 .ff-about-heading p {
   margin: var(--ff-space-heading-subheading) 0 0;
   color: var(--ff-content);
+  font-family: 'Manrope', 'Segoe UI', sans-serif !important;
   font-size: var(--ff-type-subheading);
 }
 .ff-section-subheading {
@@ -1481,7 +1483,7 @@
 }
 .ff-about-theme .ff-about-section-title {
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
-  font-size: clamp(27px, 3vw, 41px);
+  font-size: 34px;
   font-weight: 700;
 }
 .ff-about-theme .ff-about-section-status {
@@ -1544,6 +1546,9 @@
 .ff-about-theme .ff-range-pair > div {
   border-color: var(--ff-content);
   background: var(--ff-content);
+}
+.ff-about-theme .ff-choice {
+  font-size: var(--ff-type-option);
 }
 .ff-about-theme .ff-choice *,
 .ff-about-theme .ff-range-pair > div * {
@@ -1736,7 +1741,7 @@
   margin: 0;
   color: color-mix(in srgb, var(--ff-content) 70%, transparent);
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.4;
 }
 .ff-identity-poles p:last-child {
@@ -1744,7 +1749,7 @@
 }
 .ff-identity-poles strong {
   color: var(--ff-content);
-  font-size: 15px;
+  font-size: 16px;
 }
 .ff-strength-self-options {
   display: grid;
@@ -1762,7 +1767,7 @@
   color: var(--ff-content);
   background: transparent;
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 650;
   line-height: 1.25;
   text-align: center;
@@ -2230,7 +2235,7 @@
 .ff-tradeoffs-frame .ff-question legend {
   margin-bottom: 8px;
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
-  font-size: clamp(24px, 2.6vw, 34px);
+  font-size: 26px;
 }
 .ff-tradeoffs-frame .ff-hint {
   margin-bottom: 24px;
@@ -2473,7 +2478,7 @@
   color: var(--ff-content);
   background: transparent;
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.25;
   cursor: pointer;
@@ -2669,7 +2674,7 @@
   max-width: 580px;
   color: var(--ff-content) !important;
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
-  font-size: 15px;
+  font-size: 16px;
 }
 .ff-review-theme .ff-review-toolbar [data-slot='button'] {
   min-height: 52px;
@@ -2700,7 +2705,7 @@
     color-mix(in srgb, var(--ff-environment) 18%, transparent);
   background: transparent;
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
-  font-size: clamp(24px, 2.5vw, 32px);
+  font-size: 29px;
   font-weight: 800;
   text-align: center;
 }
@@ -2728,7 +2733,7 @@
 }
 .ff-review-theme .ff-review-section dd {
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.55;
 }
 .ff-review-theme .ff-footer > div [data-slot='button'] {
@@ -2780,7 +2785,7 @@
 .ff-privacy-heading h2 {
   margin: 0;
   font-family: 'Montserrat', 'Segoe UI', sans-serif !important;
-  font-size: clamp(46px, 6vw, 72px);
+  font-size: 64px;
   font-weight: 500;
   line-height: 1;
 }
@@ -2792,14 +2797,14 @@
 .ff-privacy-theme .ff-welcome h3 {
   margin: 48px 0 12px;
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
-  font-size: clamp(25px, 3vw, 34px);
+  font-size: 34px;
   font-weight: 700;
 }
 .ff-privacy-theme .ff-welcome p {
   max-width: 660px;
   margin: 0 auto;
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
-  font-size: clamp(16px, 1.8vw, 20px);
+  font-size: 20px;
   line-height: 1.65;
 }
 .ff-privacy-theme .ff-footer {
@@ -3076,6 +3081,13 @@
 }
 
 @media (max-width: 700px) {
+  .ff-shell {
+    --ff-type-module-heading: 42px;
+    --ff-type-subheading: 17px;
+    --ff-type-instruction: 16px;
+    --ff-type-question: 20px;
+    --ff-type-option: 16px;
+  }
   .ff-home-brand {
     top: 50%;
   }
@@ -3087,7 +3099,7 @@
     --ff-logo-arch-lift: 2px;
   }
   .ff-logo--hero .ff-logo-wordmark {
-    font-size: clamp(52px, 16vw, 78px);
+    font-size: 62px;
   }
   .ff-home p {
     bottom: calc(5vh + 72px);
@@ -3113,6 +3125,10 @@
   }
   .ff-privacy-theme .ff-welcome h3 {
     margin-top: 38px;
+    font-size: 25px;
+  }
+  .ff-privacy-theme .ff-welcome p {
+    font-size: 16px;
   }
   .ff-home [data-slot='button'] {
     right: 5vw;
@@ -3167,6 +3183,9 @@
   .ff-strength-self-cards {
     grid-template-columns: 1fr;
   }
+  .ff-strength-self-card legend {
+    font-size: 20px;
+  }
   .ff-strengths-theme .ff-allocator-cards {
     grid-template-columns: 1fr;
   }
@@ -3203,6 +3222,9 @@
   }
   .ff-review-theme .ff-review-section dl {
     grid-template-columns: 1fr;
+  }
+  .ff-review-theme .ff-review-section h3 {
+    font-size: 24px;
   }
   .ff-review-theme .ff-review-section dl > div {
     grid-column: auto;
@@ -3370,7 +3392,7 @@
   .ff-strength-self-options label {
     min-height: 52px;
     padding: 6px 2px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .ff-flexibility-intro dl,
   .ff-flexibility-summary-list {

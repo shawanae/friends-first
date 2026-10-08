@@ -3223,33 +3223,26 @@ export default function FriendsFirst() {
           <Progress value={screenProgress} />
         </div>
         <div className="ff-form">
-          {step !== 0 &&
-            !(step === 1 && aboutOverview) &&
-            !(step === 3 && considerationIntro) &&
-            !(step === 3 && considerationOverview) && (
-              <header className="ff-heading">
-                <h2>
-                  {step === 1 && aboutOverview
-                    ? "Let's Start with You"
-                    : currentSection || modules[step][0]}
-                </h2>
-                {step === 2 && (
-                  <p className="ff-section-subheading">
-                    This section explores how you understand yourself.
-                  </p>
-                )}
-                {step === 6 && (
-                  <p className="ff-section-subheading">
-                    Which qualities are essential to you in a long-term partner?
-                  </p>
-                )}
-                {step === 9 && (
-                  <p className="ff-section-subheading">
-                    Review your responses before completing the survey.
-                  </p>
-                )}
-              </header>
-            )}
+          {step !== 0 && step !== 1 && step !== 3 && (
+            <header className="ff-heading">
+              <h2>{modules[step][0]}</h2>
+              {step === 2 && (
+                <p className="ff-section-subheading">
+                  This section explores how you understand yourself.
+                </p>
+              )}
+              {step === 6 && (
+                <p className="ff-section-subheading">
+                  Which qualities are essential to you in a long-term partner?
+                </p>
+              )}
+              {step === 9 && (
+                <p className="ff-section-subheading">
+                  Review your responses before completing the survey.
+                </p>
+              )}
+            </header>
+          )}
 
           {step === 0 && (
             <section className="ff-privacy-frame">
