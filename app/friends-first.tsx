@@ -25,12 +25,6 @@ import {
   shouldIncludeFriendsFirstPdfResponse,
   type PdfSection,
 } from '@/lib/friends-first-pdf';
-import {
-  archetypeProfiles,
-  calculateArchetypeResult,
-  dimensions,
-  type ArchetypeResult,
-} from '@/lib/archetype-scoring';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -41,27 +35,38 @@ type Points = Record<string, number>;
 type AnswerValue = string | string[] | Points;
 type Answers = Record<string, AnswerValue>;
 
-const STORAGE_KEY = 'friends-first-responses-v2';
+const STORAGE_PREFIX = 'friends-first-responses-v';
+const STORAGE_VERSION = 2;
+const STORAGE_KEY = `${STORAGE_PREFIX}${STORAGE_VERSION}`;
+function removeSavedResponseVersions(includeCurrent = false) {
+  for (let index = localStorage.length - 1; index >= 0; index -= 1) {
+    const key = localStorage.key(index);
+    if (!key?.startsWith(STORAGE_PREFIX)) continue;
+    const version = Number(key.slice(STORAGE_PREFIX.length));
+    if (!Number.isInteger(version) || version < 1) continue;
+    if (includeCurrent || version < STORAGE_VERSION)
+      localStorage.removeItem(key);
+  }
+}
 const SCENARIO_SET_VERSION = 'closeness-autonomy-v1';
-const IDENTITY_MODULE_VERSION = 'neutral-continuums-v1';
+const IDENTITY_MODULE_VERSION = 'paired-comparisons-v2';
 const blankAnswers: Answers = {
-  selfPoints: {},
   partnerPoints: {},
   scenarioSetVersion: SCENARIO_SET_VERSION,
   identityModuleVersion: IDENTITY_MODULE_VERSION,
 };
 
 const modules = [
-  ['Privacy Notice', 'Privacy Notice', ''],
-  ["Let's Start with You", 'Module 1'],
-  ['How You See Yourself', 'Module 2'],
-  ['Your Dating Pool', 'Module 3'],
-  ['What Are You Flexible About?', 'Module 3.5'],
-  ['What Matters Most', 'Module 4'],
-  ['If You Could Keep…', 'Module 5'],
-  ['Who Would You Choose', 'Module 6'],
-  ['What Draws People to You?', 'Module 7'],
-  ['Review & Complete', 'Review'],
+  'Privacy Notice',
+  "Let's Start with You",
+  'How You See Yourself',
+  'Your Dating Pool',
+  'Where Do You Draw the Line',
+  'What Matters Most',
+  'If You Could Keep…',
+  'Who Would You Choose',
+  'What Draws People to You?',
+  'Review & Complete',
 ] as const;
 
 const AMERICAN_INDIAN_LABEL = 'American Indian or Alaska Native';
@@ -129,14 +134,15 @@ const politicalOptions = [
   'My views are not well represented by these statements.',
   'Prefer not to say.',
 ];
+const ANY_POLITICAL_OUTLOOK = 'Any political outlook';
 const considerationPoliticalOptions = [
   'Prefers significant social, political, and economic reform',
   'Supports gradual progress while maintaining established institutions',
   'Values practical solutions over political ideology',
   'Prefers limited government and greater individual responsibility',
   'Emphasizes traditional values and institutions',
-  "My partner's political outlook is not important to me",
   'Other',
+  ANY_POLITICAL_OUTLOOK,
 ];
 const frequencyOptions = ['Yes', 'Sometimes', 'Rarely', 'No'];
 const importanceOptions = [
@@ -156,25 +162,38 @@ const drawTraits = [
   'Charisma',
   'Attraction',
 ];
+const selfQualities = [
+  'Kindness',
+  'Integrity',
+  'Humor',
+  'Curiosity',
+  'Ambition',
+  'Confidence',
+  'Adaptability',
+  'Dependability',
+];
+const definingQualitiesPrompt =
+  'Now imagine your three closest friends were asked: “What qualities stand out most about this person?”';
+const definingQualitiesInstruction =
+  'Choose qualities from the list below that they would be most likely to mention first.';
 const identityDimensions = [
   {
     key: 'consistency-adaptability',
     first: 'Consistent',
     second: 'Adaptable',
-    firstDescription: 'I tend to value consistency and dependable routines.',
-    secondDescription: 'I tend to adjust readily when circumstances change.',
-    balancedDescription:
-      'I can be consistent or adaptable, depending on the situation.',
+    firstDescription:
+      'I tend to prefer consistency, predictability, and dependable routines.',
+    secondDescription:
+      'I tend to adjust readily and comfortably when circumstances change.',
   },
   {
     key: 'independence-collaboration',
     first: 'Independent',
     second: 'Collaborative',
-    firstDescription: 'I tend to value autonomy and make decisions on my own.',
+    firstDescription:
+      'I tend to make decisions independently and value autonomy.',
     secondDescription:
-      'I tend to involve others and make decisions collaboratively.',
-    balancedDescription:
-      'I can be independent or collaborative, depending on the situation.',
+      'I tend to make decisions with others and value collaboration.',
   },
   {
     key: 'reflection-action',
@@ -182,8 +201,6 @@ const identityDimensions = [
     second: 'Action-oriented',
     firstDescription: 'I tend to think things through before acting.',
     secondDescription: 'I tend to learn by taking action.',
-    balancedDescription:
-      'I balance reflection and action depending on the situation.',
   },
   {
     key: 'directness-diplomacy',
@@ -191,8 +208,6 @@ const identityDimensions = [
     second: 'Diplomatic',
     firstDescription: 'I tend to communicate plainly and directly.',
     secondDescription: 'I tend to prioritize tact, timing, and delivery.',
-    balancedDescription:
-      'I can be direct or diplomatic, depending on the situation.',
   },
   {
     key: 'reserve-expression',
@@ -200,26 +215,24 @@ const identityDimensions = [
     second: 'Expressive',
     firstDescription: 'I tend to process thoughts and feelings internally.',
     secondDescription: 'I tend to share thoughts and feelings openly.',
-    balancedDescription:
-      'I can be reserved or expressive, depending on the situation.',
   },
   {
     key: 'practicality-imagination',
     first: 'Practical',
     second: 'Imaginative',
-    firstDescription: 'I tend to focus on realistic application.',
-    secondDescription: 'I tend to focus on possibilities and new ideas.',
-    balancedDescription:
-      'I balance practical thinking and imagination depending on the situation.',
+    firstDescription:
+      'I tend to focus on realistic solutions and practical application.',
+    secondDescription:
+      'I tend to explore possibilities, ideas, and alternative approaches.',
   },
   {
-    key: 'ease-drive',
-    first: 'Easygoing',
+    key: 'content-drive',
+    first: 'Content',
     second: 'Driven',
-    firstDescription: 'I tend to value flexibility, ease, and balance.',
-    secondDescription: 'I tend to value goals and forward momentum.',
-    balancedDescription:
-      'I can be easygoing or driven, depending on the situation.',
+    firstDescription:
+      'I tend to focus on appreciating and enjoying where I am right now.',
+    secondDescription:
+      'I tend to focus on goals, improvement, and forward momentum.',
   },
   {
     key: 'familiarity-exploration',
@@ -227,37 +240,11 @@ const identityDimensions = [
     second: 'Exploratory',
     firstDescription: 'I tend to prefer what is known and dependable.',
     secondDescription: 'I tend to seek new experiences and possibilities.',
-    balancedDescription:
-      'I value both familiarity and exploration depending on the situation.',
   },
 ] as const;
 type IdentityDimension = (typeof identityDimensions)[number];
 const identityAnswerKey = (dimension: IdentityDimension) =>
   `identity-${dimension.key}`;
-const identityScaleOptions = (dimension: IdentityDimension) => [
-  `Much more like ${dimension.first}`,
-  `Somewhat more like ${dimension.first}`,
-  'Depends on the situation',
-  `Somewhat more like ${dimension.second}`,
-  `Much more like ${dimension.second}`,
-];
-const identityScaleDisplayLabels = [
-  'Much more',
-  'Leans',
-  'Depends',
-  'Leans',
-  'Much more',
-] as const;
-function identityDescriptor(
-  dimension: IdentityDimension,
-  response: AnswerValue | undefined,
-) {
-  if (typeof response === 'string' && response.includes(dimension.first))
-    return dimension.firstDescription;
-  if (typeof response === 'string' && response.includes(dimension.second))
-    return dimension.secondDescription;
-  return dimension.balancedDescription;
-}
 const partnerTraits = [
   'Kindness',
   'Reliability',
@@ -436,7 +423,9 @@ function Question({
   children: React.ReactNode;
 }) {
   return (
-    <fieldset className="ff-question">
+    <fieldset
+      className={`ff-question${description && hint ? ' ff-question-with-count-instruction' : ''}`}
+    >
       <legend>{title}</legend>
       {description && (
         <div className="ff-question-description">{description}</div>
@@ -747,6 +736,12 @@ function Allocator({
           remaining
         </strong>
       </div>
+      {compact && total === 100 && (
+        <p className="ff-allocation-hint">
+          To change your allocation, remove points from one quality before
+          adding them to another.
+        </p>
+      )}
       {items.map((item) => (
         <div className="ff-trait" key={item}>
           <span className="ff-trait-name">{item}</span>
@@ -791,11 +786,11 @@ const summaryGroups: Array<[string, Array<[string, string]>]> = [
     [
       ['age', 'Age'],
       ['height', 'Height'],
+      ['education', 'Education'],
       ['gender', 'Gender identity'],
       ['genderOther', 'Gender self-description'],
       ['genderAlign', 'Gender identity aligns with assigned sex at birth'],
       ['race', 'Race/ethnicity'],
-      ['education', 'Education'],
       ['religion', 'Religion or spiritual practice'],
       ['religionOther', 'Religion or spiritual practice (Other)'],
       ['politics', 'Political views'],
@@ -823,7 +818,7 @@ const summaryGroups: Array<[string, Array<[string, string]>]> = [
             `${dimension.first} or ${dimension.second}`,
           ] as [string, string],
       ),
-      ['definingQualities', 'Descriptions that feel central to who you are'],
+      ['definingQualities', 'Three qualities most central to you'],
     ],
   ],
   [
@@ -848,7 +843,7 @@ const summaryGroups: Array<[string, Array<[string, string]>]> = [
     ],
   ],
   [
-    'What Are You Flexible About?',
+    'Where Do You Draw the Line',
     [
       ['flexibilityFirmSummary', 'Firm boundaries'],
       ['flexibilityStrongSummary', 'Strong preferences'],
@@ -941,8 +936,7 @@ const pdfQuestionLabels: Record<string, string> = {
   datePets: 'Which pet ownership situations would you consider in a partner?',
   petsImportance:
     "How important is a potential partner's pet ownership situation when deciding whether to date them?",
-  definingQualities:
-    'Which three descriptions feel most central to how you understand yourself?',
+  definingQualities: `${definingQualitiesPrompt} ${definingQualitiesInstruction}`,
   flexibilityFirmSummary: 'Which Dating Pool categories are firm boundaries?',
   flexibilityStrongSummary:
     'Which Dating Pool categories are strong preferences?',
@@ -1027,9 +1021,11 @@ function pdfSections(answers: Answers): PdfSection[] {
 function ReviewSummary({
   answers,
   printable = false,
+  onEdit,
 }: {
   answers: Answers;
   printable?: boolean;
+  onEdit?: (sectionIndex: number) => void;
 }) {
   const prepared = prepareSummaryAnswers(answers);
   return (
@@ -1045,16 +1041,34 @@ function ReviewSummary({
           </p>
         </div>
       )}
-      {summaryGroups.map(([title, rows]) => (
+      {summaryGroups.map(([title, rows], sectionIndex) => (
         <section className="ff-review-section" key={title}>
-          <h3>{title}</h3>
+          {onEdit ? (
+            <div className="ff-review-section-heading">
+              <h3>{title}</h3>
+              <button
+                className="ff-review-edit"
+                type="button"
+                aria-label={`Edit ${title}`}
+                onClick={() => onEdit(sectionIndex)}
+              >
+                Edit
+              </button>
+            </div>
+          ) : (
+            <h3>{title}</h3>
+          )}
           <dl>
-            {rows.map(([key, label]) => (
-              <div key={key}>
-                <dt>{label}</dt>
-                <dd>{valueText(prepared[key])}</dd>
-              </div>
-            ))}
+            {rows
+              .filter(([key]) =>
+                shouldIncludeFriendsFirstPdfResponse(key, answers),
+              )
+              .map(([key, label]) => (
+                <div key={key}>
+                  <dt>{label}</dt>
+                  <dd>{valueText(prepared[key])}</dd>
+                </div>
+              ))}
           </dl>
         </section>
       ))}
@@ -1085,131 +1099,6 @@ function FriendsFirstLogo({
   );
 }
 
-/* oxlint-disable jsx-a11y/prefer-tag-over-role -- The custom progress bars include accessible values and labels. */
-function ArchetypeResults({
-  result,
-  onBack,
-  onReview,
-  onDownload,
-}: {
-  result: ArchetypeResult;
-  onBack: () => void;
-  onReview: () => void;
-  onDownload: () => void;
-}) {
-  const primaryArchetype = result.archetypes[0];
-  const profile = archetypeProfiles[primaryArchetype.name];
-  return (
-    <section className="ff-archetype-page">
-      <header className="ff-archetype-heading">
-        <p className="ff-archetype-eyebrow">Your relationship archetype</p>
-        <h1>What primarily drives your relationship decisions?</h1>
-        <p>
-          Your result reflects the priorities, trade-offs, and essential
-          qualities you selected throughout Friends First.
-        </p>
-      </header>
-
-      <section className="ff-archetype-result-card">
-        <p className="ff-archetype-result-type">Your relationship archetype</p>
-        <h2>{primaryArchetype.name}</h2>
-        <div className="ff-archetype-motivation">
-          <strong>Core Motivation</strong>
-          <p>{profile.coreMotivation}</p>
-        </div>
-      </section>
-
-      <section className="ff-dimension-panel">
-        <div className="ff-dimension-heading">
-          <h2>Dimension Profile</h2>
-          <p>
-            Each score shows how strongly that relationship priority influenced
-            your answers. A lower score is not negative—it simply means that
-            priority played a smaller role in your choices. The scores are
-            independent and do not add up to 100.
-          </p>
-        </div>
-        <div className="ff-dimension-list">
-          {dimensions.map((dimension) => {
-            const score = Math.max(
-              0,
-              Math.min(100, result.dimensions[dimension]),
-            );
-            return (
-              <div className="ff-dimension" key={dimension}>
-                <div>
-                  <strong>{dimension}</strong>
-                  <span>{Math.round(score)}</span>
-                </div>
-                <div
-                  className="ff-dimension-track"
-                  role="progressbar"
-                  aria-label={`${dimension} score`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(score)}
-                >
-                  <span style={{ width: `${score}%` }} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="ff-archetype-profile-card">
-        <h2>About This Archetype</h2>
-        <div className="ff-archetype-description">
-          {profile.description.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
-          ))}
-        </div>
-
-        <div className="ff-archetype-profile-grid">
-          <section>
-            <h3>Strengths</h3>
-            <ul>
-              {profile.strengths.map((strength) => (
-                <li key={strength}>{strength}</li>
-              ))}
-            </ul>
-          </section>
-          <section>
-            <h3>Potential Blind Spots</h3>
-            <ul>
-              {profile.blindSpots.map((blindSpot) => (
-                <li key={blindSpot}>{blindSpot}</li>
-              ))}
-            </ul>
-          </section>
-        </div>
-
-        <section className="ff-archetype-drivers">
-          <h3>Primary Drivers</h3>
-          <ol>
-            {profile.drivers.map((driver) => (
-              <li key={driver}>{driver}</li>
-            ))}
-          </ol>
-        </section>
-      </section>
-
-      <div className="ff-archetype-actions">
-        <Button size="lg" onClick={onReview}>
-          Review My Responses
-        </Button>
-        <Button size="lg" variant="outline" onClick={onDownload}>
-          <FileDown /> Download PDF
-        </Button>
-        <button type="button" onClick={onBack}>
-          Back to completion
-        </button>
-      </div>
-    </section>
-  );
-}
-/* oxlint-enable jsx-a11y/prefer-tag-over-role */
-
 function validNumber(value: AnswerValue | undefined, min: number, max: number) {
   if (value === undefined || value === '') return false;
   const number = Number(value);
@@ -1225,11 +1114,7 @@ function hasText(value: AnswerValue | undefined) {
 const flexibilityCategories = [
   ['Height', 'heightPreference', 'No'],
   ['Race/Ethnicity', 'dateRace', 'People of any racial/ethnic group'],
-  [
-    'Politics',
-    'datePolitics',
-    "My partner's political outlook is not important to me",
-  ],
+  ['Politics', 'datePolitics', ANY_POLITICAL_OUTLOOK],
   [
     'Religion/Worldview',
     'dateReligion',
@@ -1297,7 +1182,20 @@ function pointsTotal(value: AnswerValue | undefined) {
 
 function migrateSavedAnswers(saved: Answers) {
   const migrated = { ...saved };
-  if (migrated.identityModuleVersion !== IDENTITY_MODULE_VERSION) {
+  delete migrated.selfPoints;
+  if (
+    migrated['identity-ease-drive'] === 'Driven' &&
+    !hasText(migrated['identity-content-drive'])
+  )
+    migrated['identity-content-drive'] = 'Driven';
+  if (migrated.identityModuleVersion === 'paired-comparisons-v1') {
+    migrated.definingQualities = Array.isArray(migrated.definingQualities)
+      ? migrated.definingQualities.filter((quality) =>
+          selfQualities.includes(quality),
+        )
+      : [];
+    migrated.identityModuleVersion = IDENTITY_MODULE_VERSION;
+  } else if (migrated.identityModuleVersion !== IDENTITY_MODULE_VERSION) {
     for (const key of Object.keys(migrated)) {
       if (key.startsWith('strength-') || key.startsWith('identity-'))
         delete migrated[key];
@@ -1375,9 +1273,13 @@ function migrateSavedAnswers(saved: Answers) {
   if (!politicalOptions.includes(migrated.politics as string))
     delete migrated.politics;
   if (Array.isArray(migrated.datePolitics)) {
-    migrated.datePolitics = (migrated.datePolitics as string[]).filter(
-      (value) => considerationPoliticalOptions.includes(value),
-    );
+    migrated.datePolitics = (migrated.datePolitics as string[])
+      .map((value) =>
+        value === "My partner's political outlook is not important to me"
+          ? ANY_POLITICAL_OUTLOOK
+          : value,
+      )
+      .filter((value) => considerationPoliticalOptions.includes(value));
   }
   for (const key of [
     'raceImportance',
@@ -1409,7 +1311,7 @@ function migrateSavedAnswers(saved: Answers) {
 const aboutScreens = [
   'Basics',
   'Basics',
-  'Identity',
+  'Basics',
   'Identity',
   'Identity',
   'Identity',
@@ -1474,12 +1376,12 @@ function aboutScreenComplete(index: number, answers: Answers) {
       validNumber(answers.age, 20, 100),
       validNumber(answers.heightFeet, 3, 8) &&
         validNumber(answers.heightInches, 0, 11),
+      hasText(answers.education),
       hasText(answers.gender) &&
         (answers.gender !== 'Prefer to Self-describe' ||
           hasText(answers.genderOther)),
       hasText(answers.genderAlign),
       hasList(answers.race),
-      hasText(answers.education),
       religionOkay,
       hasText(answers.politics),
       hasText(answers.alcohol),
@@ -1587,6 +1489,52 @@ function moduleComplete(module: number, answers: Answers) {
   return true;
 }
 
+function surveyProgress(answers: Answers) {
+  const identityPairsComplete = identityDimensions.filter((dimension) =>
+    hasText(answers[identityAnswerKey(dimension)]),
+  ).length;
+  const keep5Count = Array.isArray(answers.keep5) ? answers.keep5.length : 0;
+  const keep3Count = Array.isArray(answers.keep3) ? answers.keep3.length : 0;
+  const chooseMeCount = Array.isArray(answers.chooseMe)
+    ? answers.chooseMe.length
+    : 0;
+  const hasConstrainedPreferences = flexibilityDetails(answers).some(
+    (item) => !item.isUnrestricted,
+  );
+  const moduleFractions = [
+    aboutScreens.filter((_, index) => aboutScreenComplete(index, answers))
+      .length / aboutScreens.length,
+    (identityPairsComplete + Number(strengthScreenComplete(2, answers))) /
+      (identityDimensions.length + 1),
+    considerationScreens.filter((_, index) =>
+      considerationScreenComplete(index, answers),
+    ).length / considerationScreens.length,
+    hasConstrainedPreferences
+      ? (Number(hasList(answers.flexFirm)) +
+          Number(hasList(answers.flexStrong))) /
+        2
+      : Number(moduleComplete(3, answers)),
+    Math.min(1, pointsTotal(answers.partnerPoints) / 100),
+    (Math.min(1, keep5Count / 5) +
+      Math.min(1, keep3Count / 3) +
+      Number(
+        hasText(answers.keep1) &&
+          Array.isArray(answers.keep3) &&
+          answers.keep3.includes(answers.keep1 as string),
+      )) /
+      3,
+    scenarios.filter((_, index) => hasText(answers[`scenario${index}`]))
+      .length / scenarios.length,
+    Math.min(1, chooseMeCount / 3),
+  ];
+
+  return Math.round(
+    (moduleFractions.reduce((total, fraction) => total + fraction, 0) /
+      moduleFractions.length) *
+      100,
+  );
+}
+
 function AboutYouScreen({
   index,
   answers,
@@ -1609,6 +1557,17 @@ function AboutYouScreen({
     </Question>,
     <Question key="height" title="What is your height?">
       <HeightFields prefix="height" answers={answers} setAnswer={setAnswer} />
+    </Question>,
+    <Question
+      key="education"
+      title="What is the highest level of education you have completed?"
+    >
+      <Choices
+        options={educationOptions}
+        value={answers.education}
+        onChange={(value) => setAnswer('education', value)}
+        singleColumn
+      />
     </Question>,
     <div key="gender" className="ff-stack">
       <Question title="What is your gender identity?">
@@ -1655,17 +1614,6 @@ function AboutYouScreen({
         value={answers.race}
         onChange={(value) => setAnswer('race', value)}
         multi
-        singleColumn
-      />
-    </Question>,
-    <Question
-      key="education"
-      title="What is the highest level of education you have completed?"
-    >
-      <Choices
-        options={educationOptions}
-        value={answers.education}
-        onChange={(value) => setAnswer('education', value)}
         singleColumn
       />
     </Question>,
@@ -2007,7 +1955,7 @@ function ConsiderationScreen({
           value={answers.datePolitics}
           onChange={(value) => setAnswer('datePolitics', value)}
           multi
-          exclusive="My partner's political outlook is not important to me"
+          exclusive={ANY_POLITICAL_OUTLOOK}
           singleColumn
         />
       </Question>
@@ -2177,82 +2125,79 @@ function StrengthsScreen({
 }) {
   if (index === 0)
     return (
-      <section className="ff-strengths-frame ff-self-intro">
-        <p>
-          Each pair describes two valid ways of approaching life. Think about
-          who you are today—not who you aspire to become. There are no ideal
-          answers.
-        </p>
+      <section className="ff-strengths-frame ff-self-intro ff-module-intro">
+        <header className="ff-about-heading ff-consideration-heading">
+          <h2>How You See Yourself</h2>
+          <p>People often express their strengths in different ways.</p>
+          <p>
+            The next questions explore both how you tend to move through the
+            world and the qualities that feel most central to who you are.
+            Choose the responses that feel most familiar.
+          </p>
+        </header>
       </section>
     );
   if (index === 1)
     return (
       <section className="ff-strengths-frame ff-strength-rating-screen">
-        <h3>
-          For each pair, choose the point that feels closer to how you usually
-          behave.
-        </h3>
-        <div className="ff-strength-self-cards">
-          {identityDimensions.map((dimension) => {
-            const answerKey = identityAnswerKey(dimension);
-            const options = identityScaleOptions(dimension);
-            return (
-              <fieldset className="ff-strength-self-card" key={dimension.key}>
-                <legend>
-                  {dimension.first} or {dimension.second}?
-                </legend>
-                <div className="ff-identity-poles">
-                  <p>
-                    <strong>{dimension.first}</strong>
-                    <span>{dimension.firstDescription}</span>
-                  </p>
-                  <p>
-                    <strong>{dimension.second}</strong>
-                    <span>{dimension.secondDescription}</span>
-                  </p>
-                </div>
-                <RadioGroup
-                  aria-label={`Which is more like you: ${dimension.first} or ${dimension.second}?`}
-                  value={(answers[answerKey] as string) || ''}
-                  onValueChange={(value) => setAnswer(answerKey, value)}
-                  className="ff-strength-self-options"
-                >
-                  {options.map((option, scaleIndex) => {
-                    const id = `${answerKey}-${scaleIndex + 1}`;
-                    const selected = answers[answerKey] === option;
-                    return (
-                      <label
-                        htmlFor={id}
-                        className={selected ? 'is-selected' : ''}
-                        key={option}
-                      >
-                        <RadioGroupItem id={id} value={option} />
-                        <span aria-hidden="true">
-                          {identityScaleDisplayLabels[scaleIndex]}
-                        </span>
-                        <span className="ff-visually-hidden">{option}</span>
-                      </label>
-                    );
-                  })}
-                </RadioGroup>
-              </fieldset>
-            );
-          })}
-        </div>
+        <fieldset className="ff-question ff-strength-comparison-question">
+          <legend>For each pair, which description feels more like you?</legend>
+          <div className="ff-strength-self-cards">
+            {identityDimensions.map((dimension) => {
+              const answerKey = identityAnswerKey(dimension);
+              const options = [
+                {
+                  value: dimension.first,
+                  description: dimension.firstDescription,
+                },
+                {
+                  value: dimension.second,
+                  description: dimension.secondDescription,
+                },
+              ];
+              return (
+                <fieldset className="ff-strength-self-card" key={dimension.key}>
+                  <legend className="ff-visually-hidden">
+                    Which feels more like you: {dimension.first} or{' '}
+                    {dimension.second}?
+                  </legend>
+                  <RadioGroup
+                    aria-label={`Which feels more like you: ${dimension.first} or ${dimension.second}?`}
+                    value={(answers[answerKey] as string) || ''}
+                    onValueChange={(value) => setAnswer(answerKey, value)}
+                    className="ff-strength-self-options"
+                  >
+                    {options.map((option, optionIndex) => {
+                      const id = `${answerKey}-${optionIndex + 1}`;
+                      const selected = answers[answerKey] === option.value;
+                      return (
+                        <label
+                          htmlFor={id}
+                          className={selected ? 'is-selected' : ''}
+                          key={option.value}
+                        >
+                          <RadioGroupItem id={id} value={option.value} />
+                          <span>{option.description}</span>
+                        </label>
+                      );
+                    })}
+                  </RadioGroup>
+                </fieldset>
+              );
+            })}
+          </div>
+        </fieldset>
       </section>
     );
-  const identityDescriptions = identityDimensions.map((dimension) =>
-    identityDescriptor(dimension, answers[identityAnswerKey(dimension)]),
-  );
   return (
     <Question
-      title="Which three descriptions feel most central to how you understand yourself?"
-      description="These descriptions were generated from your previous answers. Choose exactly three."
+      title={definingQualitiesPrompt}
+      description={definingQualitiesInstruction}
       hint={`${((answers.definingQualities as string[]) || []).length} of 3 selected`}
     >
       <div className="ff-defining-quality-options">
         <Choices
-          options={identityDescriptions}
+          options={selfQualities}
           value={answers.definingQualities}
           onChange={(value) => setAnswer('definingQualities', value)}
           multi
@@ -2275,7 +2220,7 @@ function FlexibilityChoices({
   onChange: (value: string[]) => void;
 }) {
   const selected = Array.isArray(value) ? value : [];
-  const choices = [...options.map((item) => item.category), 'None of these'];
+  const choices = ['None of these', ...options.map((item) => item.category)];
   const context = new Map<string, string>(
     options.map((item) => [item.category, item.response]),
   );
@@ -2305,6 +2250,9 @@ function FlexibilityChoices({
             />
             <span className="ff-flexibility-option-copy">
               <strong>{option}</strong>
+              {option === 'None of these' && active && (
+                <small>Select again to change your answer.</small>
+              )}
               {context.has(option) && <small>{context.get(option)}</small>}
             </span>
           </label>
@@ -2352,26 +2300,24 @@ export default function FriendsFirst() {
   const [aboutOverview, setAboutOverview] = useState(true);
   const [considerationIntro, setConsiderationIntro] = useState(true);
   const [considerationOverview, setConsiderationOverview] = useState(false);
+  const [allocationIntro, setAllocationIntro] = useState(true);
   const [tradeoffsIntro, setTradeoffsIntro] = useState(true);
   const [answers, setAnswers] = useState<Answers>(blankAnswers);
   const [loaded, setLoaded] = useState(false);
   const [completed, setCompleted] = useState(false);
-  const [showArchetype, setShowArchetype] = useState(false);
   const [showValidation, setShowValidation] = useState(false);
+  const [editingFromReview, setEditingFromReview] = useState(false);
   const [showPreviewNavigation, setShowPreviewNavigation] = useState(false);
   const continueForwardRef = useRef<() => void>(() => {});
   const autoAdvanceTimer = useRef<number | undefined>(undefined);
   const shouldPersistResponses = useRef(false);
-  const archetypeResult = useMemo(
-    () => calculateArchetypeResult(answers),
-    [answers],
-  );
 
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
       if (!active) return;
       try {
+        removeSavedResponseVersions();
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           shouldPersistResponses.current = true;
@@ -2447,7 +2393,6 @@ export default function FriendsFirst() {
       }
       if (key === 'heightPreference' && value === 'Yes')
         clear('heightNoPreference');
-      if (key.startsWith('identity-')) clear('definingQualities');
       if (datingPoolKeys.has(key)) clear('flexFirm', 'flexStrong');
       if (key === 'flexFirm') {
         const firm = (value as string[]).filter(
@@ -2498,7 +2443,7 @@ export default function FriendsFirst() {
         return constrained.length === 0 || hasList(answers.flexStrong);
       return true;
     }
-    if (step === 5) return moduleComplete(5, answers);
+    if (step === 5) return allocationIntro || moduleComplete(5, answers);
     if (step === 6) {
       if (substep === 0)
         return (
@@ -2519,6 +2464,7 @@ export default function FriendsFirst() {
     return true;
   }, [
     aboutOverview,
+    allocationIntro,
     answers,
     considerationIntro,
     considerationOverview,
@@ -2615,12 +2561,24 @@ export default function FriendsFirst() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+    if (step === 4) {
+      setStep(5);
+      setSubstep(0);
+      setAllocationIntro(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     if (step === 6 && substep < 2) {
       setSubstep((value) => value + 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     if (step === 5) {
+      if (allocationIntro) {
+        setAllocationIntro(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
       setStep(6);
       setSubstep(0);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2657,7 +2615,7 @@ export default function FriendsFirst() {
     if (step === 3 && substep === 1 && value === 'Yes') return;
     const revealsFollowUp =
       step === 1 &&
-      ((substep === 2 && value === 'Prefer to Self-describe') ||
+      ((substep === 3 && value === 'Prefer to Self-describe') ||
         (substep === 6 && value === 'Other') ||
         (substep === 9 && value !== 'No') ||
         (substep === 10 && value !== 'No') ||
@@ -2730,18 +2688,23 @@ export default function FriendsFirst() {
         setConsiderationOverview(true);
       }
     } else if (step === 5) {
-      setStep(4);
-      setSubstep(3);
+      if (allocationIntro) {
+        setStep(4);
+        setSubstep(3);
+      } else {
+        setAllocationIntro(true);
+      }
     } else if (step === 6) {
       if (substep > 0) setSubstep((value) => value - 1);
       else {
         setStep(5);
         setSubstep(0);
+        setAllocationIntro(false);
       }
     } else if (step === 7) {
       if (tradeoffsIntro) {
         setStep(6);
-        setSubstep(0);
+        setSubstep(2);
       } else if (substep > 0) {
         setSubstep((value) => value - 1);
       } else {
@@ -2755,6 +2718,39 @@ export default function FriendsFirst() {
       setStep((value) => Math.max(0, value - 1));
       setSubstep(0);
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const editReviewSection = (sectionIndex: number) => {
+    const destinations = [
+      { step: 1, substep: 0 },
+      { step: 2, substep: 1 },
+      { step: 3, substep: 0 },
+      { step: 4, substep: 1 },
+      { step: 5, substep: 0 },
+      { step: 6, substep: 0 },
+      { step: 7, substep: 0 },
+      { step: 8, substep: 0 },
+    ];
+    const destination = destinations[sectionIndex];
+    if (!destination) return;
+    window.clearTimeout(autoAdvanceTimer.current);
+    setShowValidation(false);
+    setEditingFromReview(true);
+    setAboutOverview(false);
+    setConsiderationIntro(false);
+    setConsiderationOverview(false);
+    setAllocationIntro(false);
+    setTradeoffsIntro(false);
+    setStep(destination.step);
+    setSubstep(destination.substep);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const returnToReview = () => {
+    window.clearTimeout(autoAdvanceTimer.current);
+    setShowValidation(false);
+    setEditingFromReview(false);
+    setStep(9);
+    setSubstep(0);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const completeSurvey = () => {
@@ -2798,11 +2794,11 @@ export default function FriendsFirst() {
         setConsiderationOverview(false);
       }
       if (incompleteModule === 7) setTradeoffsIntro(false);
+      if (incompleteModule === 5) setAllocationIntro(false);
       setShowValidation(true);
       focusCurrentQuestion();
       return;
     }
-    setShowArchetype(false);
     setCompleted(true);
   };
   const clearResponses = () => {
@@ -2812,7 +2808,7 @@ export default function FriendsFirst() {
       )
     )
       return;
-    localStorage.removeItem(STORAGE_KEY);
+    removeSavedResponseVersions(true);
     shouldPersistResponses.current = false;
     setAnswers(blankAnswers);
     setStep(0);
@@ -2820,10 +2816,10 @@ export default function FriendsFirst() {
     setAboutOverview(true);
     setConsiderationIntro(true);
     setConsiderationOverview(false);
+    setAllocationIntro(true);
     setTradeoffsIntro(true);
     setShowValidation(false);
     setCompleted(false);
-    setShowArchetype(false);
     setShowHome(true);
   };
   const downloadPdf = () => {
@@ -2843,22 +2839,14 @@ export default function FriendsFirst() {
 
   const jumpToPreviewTarget = (target: string) => {
     setCompleted(false);
-    setShowArchetype(false);
     setShowValidation(false);
     setShowHome(target === 'home');
     if (target === 'home') return;
 
-    if (target === 'archetype') {
-      setShowHome(false);
-      setCompleted(true);
-      setShowArchetype(true);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
     setAboutOverview(false);
     setConsiderationIntro(false);
     setConsiderationOverview(false);
+    setAllocationIntro(false);
     setTradeoffsIntro(false);
 
     if (target === 'privacy') {
@@ -2907,6 +2895,10 @@ export default function FriendsFirst() {
           ),
         ),
       );
+    } else if (target === 'allocation-intro') {
+      setStep(5);
+      setSubstep(0);
+      setAllocationIntro(true);
     } else if (target === 'tradeoffs-intro') {
       setStep(7);
       setSubstep(0);
@@ -2971,11 +2963,20 @@ export default function FriendsFirst() {
         <option value="pool-family-pets">
           Your Dating Pool: Family &amp; Pets
         </option>
-        <option value="flexibility-0">Flexibility: Introduction</option>
-        <option value="flexibility-1">Flexibility: Firm</option>
-        <option value="flexibility-2">Flexibility: Strong</option>
-        <option value="flexibility-3">Flexibility: Summary</option>
-        <option value="module-5">What Matters Most</option>
+        <option value="flexibility-0">
+          Where Do You Draw the Line: Introduction
+        </option>
+        <option value="flexibility-1">Where Do You Draw the Line: Firm</option>
+        <option value="flexibility-2">
+          Where Do You Draw the Line: Strong
+        </option>
+        <option value="flexibility-3">
+          Where Do You Draw the Line: Summary
+        </option>
+        <option value="allocation-intro">
+          What Matters Most: Introduction
+        </option>
+        <option value="module-5">What Matters Most: Allocation</option>
         <option value="essentials-0">If You Could Keep…: Round 1</option>
         <option value="essentials-1">If You Could Keep…: Round 2</option>
         <option value="essentials-2">If You Could Keep…: Round 3</option>
@@ -2987,7 +2988,6 @@ export default function FriendsFirst() {
         ))}
         <option value="module-8">What Draws People to You?</option>
         <option value="module-9">Review &amp; Complete</option>
-        <option value="archetype">Archetype Results</option>
       </select>
     </label>
   ) : null;
@@ -3049,64 +3049,12 @@ export default function FriendsFirst() {
   const strongFlexibilityOptions = constrainedFlexibility.filter(
     (item) => !firmFlexibility.includes(item.category),
   );
-  const screenProgress =
-    step === 1
-      ? Math.round(
-          (aboutSectionProgress.reduce(
-            (total, section) => total + section.completed,
-            0,
-          ) /
-            aboutScreens.length) *
-            100,
-        )
-      : step === 2
-        ? Math.round(
-            ((identityDimensions.filter((dimension) =>
-              hasText(answers[identityAnswerKey(dimension)]),
-            ).length +
-              (strengthScreenComplete(2, answers) ? 1 : 0)) /
-              (identityDimensions.length + 1)) *
-              100,
-          )
-        : step === 3
-          ? Math.round(
-              (considerationScreens.filter((_, index) =>
-                considerationScreenComplete(index, answers),
-              ).length /
-                considerationScreens.length) *
-                100,
-            )
-          : step === 4
-            ? Math.round(
-                (((hasList(answers.flexFirm) ? 1 : 0) +
-                  (hasList(answers.flexStrong) ? 1 : 0)) /
-                  2) *
-                  100,
-              )
-            : step === 5
-              ? Math.min(100, pointsTotal(answers.partnerPoints))
-              : step === 6
-                ? Math.round(
-                    ((((answers.keep5 as string[]) || []).length / 5 +
-                      ((answers.keep3 as string[]) || []).length / 3 +
-                      (hasText(answers.keep1) ? 1 : 0)) /
-                      3) *
-                      100,
-                  )
-                : step === 7
-                  ? Math.round(
-                      (scenarios.filter((_, index) =>
-                        hasText(answers[`scenario${index}`]),
-                      ).length /
-                        scenarios.length) *
-                        100,
-                    )
-                  : step === 8
-                    ? Math.round(
-                        (((answers.chooseMe as string[]) || []).length / 3) *
-                          100,
-                      )
-                    : Math.round((step / 9) * 100);
+  const overallProgress = surveyProgress(answers);
+  const moduleIntroVisible =
+    (step === 2 && substep === 0) ||
+    (step === 4 && substep === 0) ||
+    (step === 5 && allocationIntro) ||
+    (step === 7 && tradeoffsIntro);
 
   if (showHome)
     return (
@@ -3129,24 +3077,6 @@ export default function FriendsFirst() {
       </>
     );
 
-  if (completed && showArchetype)
-    return (
-      <main className="ff-shell ff-about-theme ff-strengths-theme ff-archetype-theme">
-        {previewNavigation}
-        <ArchetypeResults
-          result={archetypeResult}
-          onBack={() => setShowArchetype(false)}
-          onReview={() => {
-            setShowArchetype(false);
-            setCompleted(false);
-            setStep(9);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          onDownload={downloadPdf}
-        />
-      </main>
-    );
-
   if (completed)
     return (
       <main className="ff-success">
@@ -3165,13 +3095,6 @@ export default function FriendsFirst() {
           <div className="ff-success-actions">
             <Button size="lg" onClick={downloadPdf}>
               <FileDown /> Download responses as PDF
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => setShowArchetype(true)}
-            >
-              Take me to my archetype
             </Button>
           </div>
           <button
@@ -3205,7 +3128,7 @@ export default function FriendsFirst() {
                     : step === 3
                       ? 'Your Dating Pool'
                       : step === 4
-                        ? 'What Are You Flexible About?'
+                        ? 'Where Do You Draw the Line'
                         : step === 5
                           ? 'What Matters Most'
                           : step === 6
@@ -3217,23 +3140,48 @@ export default function FriendsFirst() {
                                 : 'Review & Complete'}
             </span>
             <span className="ff-progress-percent">
-              {screenProgress}% complete
+              {overallProgress}% of survey complete
             </span>
           </div>
-          <Progress value={screenProgress} />
+          <Progress
+            value={overallProgress}
+            aria-label="Overall survey progress"
+          />
         </div>
         <div className="ff-form">
-          {step !== 0 && step !== 1 && step !== 3 && (
+          {step !== 0 && step !== 1 && step !== 3 && !moduleIntroVisible && (
             <header className="ff-heading">
-              <h2>{modules[step][0]}</h2>
+              <h2>{modules[step]}</h2>
               {step === 2 && (
                 <p className="ff-section-subheading">
-                  This section explores how you understand yourself.
+                  Focus on who you are now, not who you want to become.
+                </p>
+              )}
+              {step === 4 && (
+                <p className="ff-section-subheading">
+                  Dating often involves balancing preferences with
+                  possibilities.
+                </p>
+              )}
+              {step === 5 && (
+                <p className="ff-section-subheading">
+                  Before compromises and trade-offs, what is your ideal partner
+                  like?
                 </p>
               )}
               {step === 6 && (
                 <p className="ff-section-subheading">
                   Which qualities are essential to you in a long-term partner?
+                </p>
+              )}
+              {step === 7 && (
+                <p className="ff-section-subheading">
+                  Sometimes two good choices lead in different directions.
+                </p>
+              )}
+              {step === 8 && (
+                <p className="ff-section-subheading">
+                  Your unforgettable qualities
                 </p>
               )}
               {step === 9 && (
@@ -3337,7 +3285,7 @@ export default function FriendsFirst() {
           )}
 
           {step === 3 && considerationIntro && (
-            <section className="ff-about-frame ff-consideration-intro ff-pool-frame">
+            <section className="ff-about-frame ff-consideration-intro ff-pool-frame ff-module-intro">
               <header className="ff-about-heading ff-consideration-heading">
                 <h2>Your Dating Pool</h2>
                 <p>
@@ -3768,7 +3716,7 @@ export default function FriendsFirst() {
                   value={answers.datePolitics}
                   onChange={(value) => setAnswer('datePolitics', value)}
                   multi
-                  exclusive="My partner's political outlook is not important to me"
+                  exclusive={ANY_POLITICAL_OUTLOOK}
                 />
               </Question>
               <Question title="How important is political alignment?">
@@ -3944,12 +3892,17 @@ export default function FriendsFirst() {
           )}
 
           {step === 4 && (
-            <section className="ff-strengths-frame ff-flexibility-frame">
+            <section
+              className={`ff-strengths-frame ff-flexibility-frame ${substep === 0 ? 'ff-module-intro' : ''}`}
+            >
               {substep === 0 && (
                 <div className="ff-flexibility-intro">
+                  <h2>Where Do You Draw the Line</h2>
                   <p>
-                    Your Dating Pool answers help identify where your
-                    preferences are firm, strong, or flexible.
+                    Most people have preferences, but not all preferences are
+                    equally important. Some are firm boundaries. Others are
+                    strong preferences. And some are areas where flexibility
+                    comes more naturally. Where do you draw the line?
                   </p>
                   <dl>
                     <div>
@@ -3999,12 +3952,29 @@ export default function FriendsFirst() {
               {substep === 3 && <FlexibilitySummary answers={answers} />}
             </section>
           )}
-          {step === 5 && (
-            <section className="ff-strengths-frame">
-              <div className="ff-instruction">
-                Imagine you are evaluating your ideal long-term partner.
-                Distribute exactly 100 points based on importance.
+          {step === 5 && allocationIntro && (
+            <section className="ff-strengths-frame ff-allocation-intro ff-module-intro">
+              <div className="ff-allocation-intro-copy">
+                <h2>What Matters Most</h2>
+                <p>
+                  Imagine your ideal long-term partner. Distribute{' '}
+                  <strong>100 points</strong> across the qualities below based
+                  on how important each quality is to you.
+                </p>
+                <ul>
+                  <li>Give more points to qualities that matter most.</li>
+                  <li>Give fewer points to qualities that matter less.</li>
+                  <li>
+                    You may assign 0 points to a quality if it is not important
+                    to you.
+                  </li>
+                  <li>Your points must total 100.</li>
+                </ul>
               </div>
+            </section>
+          )}
+          {step === 5 && !allocationIntro && (
+            <section className="ff-strengths-frame">
               <Allocator
                 items={partnerTraits}
                 value={answers.partnerPoints as Points}
@@ -4014,8 +3984,9 @@ export default function FriendsFirst() {
             </section>
           )}
           {step === 7 && tradeoffsIntro && (
-            <section className="ff-strengths-frame ff-tradeoffs-intro">
+            <section className="ff-strengths-frame ff-tradeoffs-intro ff-module-intro">
               <div className="ff-tradeoffs-copy">
+                <h2>Who Would You Choose</h2>
                 <p>
                   You will be presented with two hypothetical partners. Each
                   partner possesses desirable qualities, but no partner is
@@ -4198,7 +4169,7 @@ export default function FriendsFirst() {
                   <FileDown /> Download responses as PDF
                 </Button>
               </div>
-              <ReviewSummary answers={answers} />
+              <ReviewSummary answers={answers} onEdit={editReviewSection} />
             </section>
           )}
 
@@ -4217,6 +4188,11 @@ export default function FriendsFirst() {
                 ? 'Back to sections'
                 : 'Back'}
             </Button>
+            {editingFromReview && step < 9 && (
+              <Button variant="outline" size="lg" onClick={returnToReview}>
+                Return to review
+              </Button>
+            )}
             <div>
               <span className="ff-save-note">
                 <Check />{' '}
