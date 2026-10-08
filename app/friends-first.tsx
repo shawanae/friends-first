@@ -708,6 +708,23 @@ function Allocator({
     else next[item] = nextValue;
     onChange(next);
   };
+  const setItemPoints = (item: string, input: string) => {
+    const next = { ...value };
+    if (input === '') {
+      delete next[item];
+      onChange(next);
+      return;
+    }
+
+    const amount = Number(input);
+    if (!Number.isInteger(amount) || amount < 0) return;
+
+    const maximum = Math.max(0, 100 - (total - (value[item] ?? 0)));
+    const nextValue = Math.min(maximum, amount);
+    if (nextValue === 0) delete next[item];
+    else next[item] = nextValue;
+    onChange(next);
+  };
 
   return (
     <div
@@ -742,9 +759,17 @@ function Allocator({
             >
               <Minus aria-hidden="true" />
             </button>
-            <output aria-label={`${item} points`} className="ff-point-value">
-              {value[item] ?? 0}
-            </output>
+            <NumberInput
+              aria-label={`${item} points`}
+              className="ff-point-value"
+              inputMode="numeric"
+              min={0}
+              max={Math.max(0, 100 - (total - (value[item] ?? 0)))}
+              step={1}
+              placeholder="0"
+              value={value[item] ?? ''}
+              onChange={(event) => setItemPoints(item, event.target.value)}
+            />
             <button
               type="button"
               aria-label={`Add one point to ${item}`}

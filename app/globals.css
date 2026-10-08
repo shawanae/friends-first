@@ -2026,10 +2026,9 @@
   height: 34px;
 }
 .ff-allocator-compact .ff-point-value {
-  display: grid;
-  place-items: center;
   width: 66px;
   height: 40px;
+  padding: 0 4px;
   border: 1px solid var(--ff-content);
   border-radius: 8px;
   color: var(--ff-environment) !important;
