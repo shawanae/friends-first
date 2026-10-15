@@ -306,6 +306,9 @@
 .ff-question > .ff-strength-self-cards {
   clear: both;
 }
+.ff-question > .ff-question-description {
+  margin-bottom: 18px;
+}
 .ff-hint {
   margin: 0 0 15px;
   color: var(--muted);
