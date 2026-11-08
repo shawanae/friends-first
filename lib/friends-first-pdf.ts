@@ -3,28 +3,45 @@ export type PdfSection = {
   rows: Array<{ label: string; value: string }>;
 };
 
+type PdfAnswerValue = string | string[] | Record<string, number>;
+
+type PdfAnswers = Record<string, PdfAnswerValue>;
+
+function isPdfText(value: PdfAnswerValue | undefined): value is string {
+  return typeof value === 'string';
+}
+
 export function shouldIncludeFriendsFirstPdfResponse(
   key: string,
-  answers: Record<string, unknown>,
+  answers: PdfAnswers,
 ) {
-  const hasText = (value: unknown) =>
-    typeof value === 'string' && value.trim().length > 0;
-  const includes = (value: unknown, option: string) =>
+  const hasText = (value: PdfAnswerValue | undefined) =>
+    isPdfText(value) && value.trim().length > 0;
+
+  const includes = (value: PdfAnswerValue | undefined, option: string) =>
     Array.isArray(value) && value.includes(option);
 
   if (key === 'genderOther')
     return answers.gender === 'Prefer to Self-describe';
+
   if (key === 'religionOther') return answers.religion === 'Other';
+
   if (key === 'nicotineTypes')
     return hasText(answers.nicotine) && answers.nicotine !== 'No';
+
   if (key === 'cannabisTypes')
     return hasText(answers.cannabis) && answers.cannabis !== 'No';
+
   if (key === 'petTypes') return answers.pets === 'Yes';
+
   if (key === 'petOther')
     return answers.pets === 'Yes' && includes(answers.petTypes, 'Other');
+
   if (key === 'dateGenderOther') return includes(answers.dateGender, 'Other');
+
   if (key === 'datePoliticsOther')
     return includes(answers.datePolitics, 'Other');
+
   return true;
 }
 
@@ -60,13 +77,16 @@ function wrapText(
   if (/[^\x20-\x7E]/.test(value)) {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
+
     if (!context) throw new Error('Unable to measure PDF text.');
     context.font = `${bold ? 'bold ' : ''}${fontSize}px Arial, sans-serif`;
     const lines: string[] = [];
     let current = '';
+
     const graphemes = new Intl.Segmenter(undefined, {
       granularity: 'grapheme',
     }).segment(value.trim().replace(/\s+/g, ' '));
+
     for (const { segment: character } of graphemes) {
       if (
         current &&
@@ -78,13 +98,18 @@ function wrapText(
         current += character;
       }
     }
+
     lines.push(current || '');
+
     return lines;
   }
+
   const words = value.trim().split(/\s+/).filter(Boolean);
+
   if (words.length === 0) return [''];
   const lines: string[] = [];
   let current = words[0];
+
   for (const word of words.slice(1)) {
     if (Array.from(`${current} ${word}`).length <= maxCharacters) {
       current += ` ${word}`;
@@ -93,7 +118,9 @@ function wrapText(
       current = word;
     }
   }
+
   lines.push(current);
+
   return lines;
 }
 
@@ -124,8 +151,10 @@ function makeLines(sections: PdfSection[]) {
       gapAfter: 7,
       keepWithNext: true,
     });
+
     for (const row of section.rows) {
       const wrappedLabels = wrapText(row.label, 86, 9, true);
+
       for (const [index, wrapped] of wrappedLabels.entries()) {
         lines.push({
           text: wrapped,
@@ -135,7 +164,9 @@ function makeLines(sections: PdfSection[]) {
           keepWithNext: true,
         });
       }
+
       const wrappedLines = wrapText(row.value, 86, 10);
+
       for (const [index, wrapped] of wrappedLines.entries()) {
         lines.push({
           text: wrapped,
@@ -145,10 +176,13 @@ function makeLines(sections: PdfSection[]) {
           keepWithNext: index < wrappedLines.length - 1,
         });
       }
+
       lines.push({ text: '', font: 'regular', size: 5, gapAfter: 5 });
     }
+
     lines.push({ text: '', font: 'regular', size: 5, gapAfter: 8 });
   }
+
   return lines;
 }
 
@@ -156,28 +190,39 @@ function paginate(lines: PdfLine[]) {
   const pages: PdfLine[][] = [];
   let current: PdfLine[] = [];
   let y = START_Y;
+
   for (const [index, line] of lines.entries()) {
     const lineHeight = line.size * 1.25 + line.gapAfter;
     let keptBlockHeight = lineHeight;
     let nextIndex = index;
+
     while (lines[nextIndex]?.keepWithNext && lines[nextIndex + 1]) {
       nextIndex += 1;
       keptBlockHeight +=
         lines[nextIndex].size * 1.25 + lines[nextIndex].gapAfter;
     }
+
     if (current.length > 0 && y - keptBlockHeight < BOTTOM_Y) {
       pages.push(current);
       current = [];
       y = START_Y;
     }
+
     current.push(line);
     y -= lineHeight;
   }
+
   if (current.length > 0) pages.push(current);
+
   return pages;
 }
 
-type PdfImage = { name: string; width: number; height: number; bytes: Uint8Array };
+type PdfImage = {
+  name: string;
+  width: number;
+  height: number;
+  bytes: Uint8Array;
+};
 
 function imageForLine(line: PdfLine, name: string): PdfImage {
   const scale = 3;
@@ -187,6 +232,7 @@ function imageForLine(line: PdfLine, name: string): PdfImage {
   canvas.width = Math.ceil(width * scale);
   canvas.height = Math.ceil(height * scale);
   const context = canvas.getContext('2d');
+
   if (!context) throw new Error('Unable to render PDF text.');
   context.scale(scale, scale);
   context.fillStyle = '#f9ebe0';
@@ -196,6 +242,7 @@ function imageForLine(line: PdfLine, name: string): PdfImage {
   context.fillText(line.text, 0, line.size);
   const encoded = canvas.toDataURL('image/jpeg', 0.95).split(',')[1];
   const binary = atob(encoded);
+
   return {
     name,
     width: canvas.width,
@@ -206,12 +253,15 @@ function imageForLine(line: PdfLine, name: string): PdfImage {
 
 function pageStream(lines: PdfLine[], pageNumber: number, pageCount: number) {
   let y = START_Y;
+
   const commands: string[] = [
     `${PDF_LINEN} rg 0 0 ${PAGE_WIDTH} ${PAGE_HEIGHT} re f`,
     `${PDF_ACTION} rg ${MARGIN} 758 ${PAGE_WIDTH - 2 * MARGIN} 5 re f`,
     `${PDF_ENVIRONMENT} rg`,
   ];
+
   const images: PdfImage[] = [];
+
   for (const line of lines) {
     if (line.text) {
       if (line.role === 'brand') {
@@ -244,32 +294,41 @@ function pageStream(lines: PdfLine[], pageNumber: number, pageCount: number) {
       } else if (/[^\x20-\x7E]/.test(line.text)) {
         const image = imageForLine(line, `Im${images.length + 1}`);
         images.push(image);
+
         const actualText = `FEFF${Array.from(
           { length: line.text.length },
-          (_, index) => line.text.charCodeAt(index).toString(16).padStart(4, '0'),
+          (_, index) =>
+            line.text.charCodeAt(index).toString(16).padStart(4, '0'),
         ).join('')}`;
+
         commands.push(
           `/Span << /ActualText <${actualText}> >> BDC q ${PAGE_WIDTH - 2 * MARGIN} 0 0 ${(line.size * 1.4).toFixed(2)} ${MARGIN} ${(y - line.size * 0.4).toFixed(2)} cm /${image.name} Do Q EMC`,
         );
       } else {
         const fontName = line.font === 'bold' ? 'F2' : 'F1';
+
         const estimatedWidth =
           line.text.length * line.size * (line.font === 'bold' ? 0.5 : 0.48);
+
         const x =
           line.align === 'center'
             ? Math.max(MARGIN, (PAGE_WIDTH - estimatedWidth) / 2)
             : MARGIN;
+
         commands.push(
           `BT /${fontName} ${line.size} Tf 1 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)} Tm (${escapePdfText(line.text)}) Tj ET`,
         );
       }
     }
+
     y -= line.size * 1.25 + line.gapAfter;
   }
+
   commands.push(
     `${PDF_ACTION} rg ${MARGIN} 43 ${PAGE_WIDTH - 2 * MARGIN} 1 re f`,
     `${PDF_ENVIRONMENT} rg BT /F1 8 Tf 1 0 0 1 ${PAGE_WIDTH - 96} 30 Tm (Page ${pageNumber} of ${pageCount}) Tj ET`,
   );
+
   return { stream: commands.join('\n'), images };
 }
 
@@ -278,26 +337,46 @@ export function buildFriendsFirstPdf(sections: PdfSection[]) {
   const encoder = new TextEncoder();
   const objects: Uint8Array[] = [];
   const encoded = (value: string) => encoder.encode(value);
+
   const join = (parts: Uint8Array[]) => {
-    const result = new Uint8Array(parts.reduce((size, part) => size + part.length, 0));
+    const result = new Uint8Array(
+      parts.reduce((size, part) => size + part.length, 0),
+    );
+
     let offset = 0;
+
     for (const part of parts) {
       result.set(part, offset);
       offset += part.length;
     }
+
     return result;
   };
+
   const pageNumbers: number[] = [];
   objects[1] = encoded('<< /Type /Catalog /Pages 2 0 R >>');
-  objects[3] = encoded('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
-  objects[4] = encoded('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+  objects[3] = encoded(
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  );
+  objects[4] = encoded(
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>',
+  );
   pages.forEach((page, index) => {
     const pageNumber = objects.length;
     pageNumbers.push(pageNumber);
     const { stream, images } = pageStream(page, index + 1, pages.length);
     const contentNumber = pageNumber + 1;
-    const imageNumbers = images.map((_, imageIndex) => contentNumber + 1 + imageIndex);
-    const imageResources = images.map((image, imageIndex) => `/${image.name} ${imageNumbers[imageIndex]} 0 R`).join(' ');
+
+    const imageNumbers = images.map(
+      (_, imageIndex) => contentNumber + 1 + imageIndex,
+    );
+
+    const imageResources = images
+      .map(
+        (image, imageIndex) => `/${image.name} ${imageNumbers[imageIndex]} 0 R`,
+      )
+      .join(' ');
+
     objects[pageNumber] = encoded(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_WIDTH} ${PAGE_HEIGHT}] ` +
         `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << ${imageResources} >> >> /Contents ${contentNumber} 0 R >>`,
@@ -310,28 +389,48 @@ export function buildFriendsFirstPdf(sections: PdfSection[]) {
     ]);
     images.forEach((image, imageIndex) => {
       objects[imageNumbers[imageIndex]] = join([
-        encoded(`<< /Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${image.bytes.length} >>\nstream\n`),
+        encoded(
+          `<< /Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${image.bytes.length} >>\nstream\n`,
+        ),
         image.bytes,
         encoded('\nendstream'),
       ]);
     });
   });
-  objects[2] = encoded(`<< /Type /Pages /Kids [${pageNumbers.map((number) => `${number} 0 R`).join(' ')}] /Count ${pages.length} >>`);
+  objects[2] = encoded(
+    `<< /Type /Pages /Kids [${pageNumbers.map((number) => `${number} 0 R`).join(' ')}] /Count ${pages.length} >>`,
+  );
 
   const documentParts: Uint8Array[] = [encoded('%PDF-1.4\n')];
   const offsets = [0];
+
   for (let index = 1; index < objects.length; index += 1) {
-    offsets[index] = documentParts.reduce((size, part) => size + part.length, 0);
-    documentParts.push(encoded(`${index} 0 obj\n`), objects[index], encoded('\nendobj\n'));
+    offsets[index] = documentParts.reduce(
+      (size, part) => size + part.length,
+      0,
+    );
+    documentParts.push(
+      encoded(`${index} 0 obj\n`),
+      objects[index],
+      encoded('\nendobj\n'),
+    );
   }
-  const xrefOffset = documentParts.reduce((size, part) => size + part.length, 0);
+
+  const xrefOffset = documentParts.reduce(
+    (size, part) => size + part.length,
+    0,
+  );
+
   let trailer = `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
+
   for (let index = 1; index < objects.length; index += 1) {
     trailer += `${String(offsets[index]).padStart(10, '0')} 00000 n \n`;
   }
+
   trailer +=
     `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\n` +
     `startxref\n${xrefOffset}\n%%EOF\n`;
   documentParts.push(encoded(trailer));
+
   return join(documentParts);
 }
