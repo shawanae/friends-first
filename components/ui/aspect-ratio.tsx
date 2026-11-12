@@ -5,6 +5,7 @@ function AspectRatio({
   className,
   ...props
 }: React.ComponentProps<'div'> & { ratio: number }) {
+  // SAFETY: --ratio is a valid CSS custom property supported by the div style prop.
   return (
     <div
       data-slot="aspect-ratio"

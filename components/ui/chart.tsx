@@ -10,7 +10,25 @@ import { cn } from '@/lib/utils';
 const THEMES = { light: '', dark: '.dark' } as const;
 
 const INITIAL_DIMENSION = { width: 320, height: 200 } as const;
+
 type TooltipNameType = number | string;
+
+type ChartPayloadEntry =
+  | NonNullable<
+      RechartsPrimitive.DefaultTooltipContentProps<
+        TooltipValueType,
+        TooltipNameType
+      >['payload']
+    >[number]
+  | NonNullable<RechartsPrimitive.DefaultLegendContentProps['payload']>[number];
+
+function isString(value: unknown): value is string {
+  return typeof value === 'string';
+}
+
+function isNumber(value: unknown): value is number {
+  return typeof value === 'number';
+}
 
 export type ChartConfig = Record<
   string,
@@ -93,15 +111,14 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   return (
     <style
       dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
+        __html: (['light', 'dark'] as const)
           .map(
-            ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
+            (theme) => `
+${THEMES[theme]} [data-chart=${id}] {
 ${colorConfig
   .map(([key, itemConfig]) => {
-    const color =
-      itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ??
-      itemConfig.color;
+    const color = itemConfig.theme?.[theme] ?? itemConfig.color;
+
     return color ? `  --color-${key}: ${color};` : null;
   })
   .join('\n')}
@@ -154,8 +171,9 @@ function ChartTooltipContent({
     const [item] = payload;
     const key = String(labelKey ?? item?.dataKey ?? item?.name ?? 'value');
     const itemConfig = getPayloadConfigFromPayload(config, item, key);
+
     const value =
-      !labelKey && typeof label === 'string'
+      !labelKey && isString(label)
         ? (config[label]?.label ?? label)
         : itemConfig?.label;
 
@@ -204,6 +222,7 @@ function ChartTooltipContent({
             const itemConfig = getPayloadConfigFromPayload(config, item, key);
             const indicatorColor = color ?? item.payload?.fill ?? item.color;
 
+            // SAFETY: The indicator color variables are CSS custom properties.
             return (
               <div
                 key={index}
@@ -254,7 +273,7 @@ function ChartTooltipContent({
                       </div>
                       {item.value != null && (
                         <span className="font-mono font-medium text-foreground tabular-nums">
-                          {typeof item.value === 'number'
+                          {isNumber(item.value)
                             ? item.value.toLocaleString()
                             : String(item.value)}
                         </span>
@@ -329,36 +348,23 @@ function ChartLegendContent({
 
 function getPayloadConfigFromPayload(
   config: ChartConfig,
-  payload: unknown,
+  payload: ChartPayloadEntry | undefined,
   key: string,
 ) {
-  if (typeof payload !== 'object' || payload === null) {
-    return undefined;
-  }
+  if (!payload) return undefined;
 
-  const payloadPayload =
-    'payload' in payload &&
-    typeof payload.payload === 'object' &&
-    payload.payload !== null
-      ? payload.payload
-      : undefined;
+  const directValue = Object.getOwnPropertyDescriptor(payload, key)?.value;
 
-  let configLabelKey: string = key;
+  const nestedValue =
+    payload.payload == null
+      ? undefined
+      : Object.getOwnPropertyDescriptor(payload.payload, key)?.value;
 
-  if (
-    key in payload &&
-    typeof payload[key as keyof typeof payload] === 'string'
-  ) {
-    configLabelKey = payload[key as keyof typeof payload] as string;
-  } else if (
-    payloadPayload &&
-    key in payloadPayload &&
-    typeof payloadPayload[key as keyof typeof payloadPayload] === 'string'
-  ) {
-    configLabelKey = payloadPayload[
-      key as keyof typeof payloadPayload
-    ] as string;
-  }
+  const configLabelKey = isString(directValue)
+    ? directValue
+    : isString(nestedValue)
+      ? nestedValue
+      : key;
 
   return configLabelKey in config ? config[configLabelKey] : config[key];
 }

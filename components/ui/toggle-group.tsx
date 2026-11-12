@@ -33,6 +33,7 @@ function ToggleGroup({
     spacing?: number;
     orientation?: 'horizontal' | 'vertical';
   }) {
+  // SAFETY: --gap is a CSS custom property used by this component's spacing class.
   return (
     <ToggleGroupPrimitive
       data-slot="toggle-group"
