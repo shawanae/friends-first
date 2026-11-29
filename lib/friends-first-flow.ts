@@ -27,10 +27,13 @@ export function valueText(value: AnswerValue | undefined) {
 
   if (Array.isArray(value)) return value.join(', ');
 
-  if (!isText(value))
-    return Object.entries(value)
-      .map(([key, number]) => `${key}: ${number}`)
-      .join(' · ');
+  if (!isText(value)) {
+    const entries = Object.entries(value);
+
+    if (entries.length === 0) return 'Not answered';
+
+    return entries.map(([key, number]) => `${key}: ${number}`).join(' · ');
+  }
 
   return value;
 }

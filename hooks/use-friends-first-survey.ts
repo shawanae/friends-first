@@ -69,12 +69,18 @@ export function useFriendsFirstSurvey() {
   const [location, setLocation] = useState<SurveyLocation>({ kind: 'home' });
   const [answers, setAnswers] = useState<Answers>(blankAnswers);
   const [loaded, setLoaded] = useState(false);
+
+  const [saveStatus, setSaveStatus] = useState<
+    'loading' | 'ready' | 'saved' | 'load-failed' | 'failed' | 'clear-failed'
+  >('loading');
+
+  const [hasResponses, setHasResponses] = useState(false);
+
   const [showValidation, setShowValidation] = useState(false);
   const [editingFromReview, setEditingFromReview] = useState(false);
   const [showPreviewNavigation, setShowPreviewNavigation] = useState(false);
   const continueForwardRef = useRef<() => void>(() => {});
   const autoAdvanceTimer = useRef<number | undefined>(undefined);
-  const shouldPersistResponses = useRef(false);
 
   const view = surveyLocationView(location);
 
@@ -87,12 +93,14 @@ export function useFriendsFirstSurvey() {
       try {
         removeSavedResponseVersions();
         const saved = localStorage.getItem(STORAGE_KEY);
+        setSaveStatus('ready');
 
         if (saved) {
           const parsed = JSON.parse(saved);
 
           if (isAnswers(parsed)) {
-            shouldPersistResponses.current = true;
+            setHasResponses(true);
+            setSaveStatus('saved');
             setAnswers({
               ...blankAnswers,
               ...migrateSavedAnswers(parsed),
@@ -100,7 +108,7 @@ export function useFriendsFirstSurvey() {
           }
         }
       } catch {
-        /* Ignore unreadable local data. */
+        setSaveStatus('load-failed');
       }
 
       setLoaded(true);
@@ -116,17 +124,30 @@ export function useFriendsFirstSurvey() {
   }, []);
 
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || !hasResponses) return;
 
-    if (shouldPersistResponses.current)
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(answers));
-    else localStorage.removeItem(STORAGE_KEY);
-  }, [answers, loaded]);
+    let active = true;
+
+    queueMicrotask(() => {
+      if (!active) return;
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(answers));
+        setSaveStatus('saved');
+      } catch {
+        setSaveStatus('failed');
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [answers, hasResponses, loaded]);
 
   useEffect(() => () => window.clearTimeout(autoAdvanceTimer.current), []);
 
   const setAnswer = (key: string, value: AnswerValue) => {
-    shouldPersistResponses.current = true;
+    setHasResponses(true);
     setShowValidation(false);
     setAnswers((previous) => {
       const next = { ...previous, [key]: value };
@@ -362,9 +383,18 @@ export function useFriendsFirstSurvey() {
     )
       return;
 
-    removeSavedResponseVersions(true);
-    shouldPersistResponses.current = false;
+    try {
+      removeSavedResponseVersions(true);
+    } catch {
+      setSaveStatus('clear-failed');
+
+      return;
+    }
+
+    setHasResponses(false);
     setAnswers(blankAnswers);
+    setSaveStatus('ready');
+
     setEditingFromReview(false);
     navigateTo({ kind: 'home' });
   };
@@ -389,10 +419,12 @@ export function useFriendsFirstSurvey() {
     goBack,
     handleSingleChoiceSelection,
     handleTradeoffSelection,
+    hasResponses,
     jumpToPreviewTarget,
     loaded,
     navigateTo,
     returnToReview,
+    saveStatus,
     setAnswer,
     showPreviewNavigation,
     showValidation,

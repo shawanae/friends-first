@@ -70,56 +70,56 @@ function escapePdfText(value: string) {
 
 function wrapText(
   value: string,
-  maxCharacters: number,
   fontSize: number,
   bold = false,
 ) {
-  if (/[^\x20-\x7E]/.test(value)) {
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('2d');
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d');
 
-    if (!context) throw new Error('Unable to measure PDF text.');
-    context.font = `${bold ? 'bold ' : ''}${fontSize}px Arial, sans-serif`;
-    const lines: string[] = [];
-    let current = '';
+  if (!context) throw new Error('Unable to measure PDF text.');
 
-    const graphemes = new Intl.Segmenter(undefined, {
-      granularity: 'grapheme',
-    }).segment(value.trim().replace(/\s+/g, ' '));
-
-    for (const { segment: character } of graphemes) {
-      if (
-        current &&
-        context.measureText(current + character).width > PAGE_WIDTH - 2 * MARGIN
-      ) {
-        lines.push(current.trimEnd());
-        current = character.trimStart();
-      } else {
-        current += character;
-      }
-    }
-
-    lines.push(current || '');
-
-    return lines;
-  }
-
-  const words = value.trim().split(/\s+/).filter(Boolean);
+  context.font = `${bold ? 'bold ' : ''}${fontSize}px Arial, sans-serif`;
+  const maxWidth = PAGE_WIDTH - 2 * MARGIN - 12;
+  const words = value.trim().replace(/\s+/g, ' ').split(' ').filter(Boolean);
 
   if (words.length === 0) return [''];
-  const lines: string[] = [];
-  let current = words[0];
 
-  for (const word of words.slice(1)) {
-    if (Array.from(`${current} ${word}`).length <= maxCharacters) {
-      current += ` ${word}`;
-    } else {
-      lines.push(current);
+  const lines: string[] = [];
+  let current = '';
+  const fits = (text: string) => context.measureText(text).width <= maxWidth;
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+
+    if (fits(candidate)) {
+      current = candidate;
+
+      continue;
+    }
+
+    if (current) lines.push(current);
+
+    current = '';
+
+    if (fits(word)) {
       current = word;
+
+      continue;
+    }
+
+    for (const { segment } of new Intl.Segmenter(undefined, {
+      granularity: 'grapheme',
+    }).segment(word)) {
+      if (current && !fits(current + segment)) {
+        lines.push(current);
+        current = '';
+      }
+
+      current += segment;
     }
   }
 
-  lines.push(current);
+  if (current) lines.push(current);
 
   return lines;
 }
@@ -153,7 +153,7 @@ function makeLines(sections: PdfSection[]) {
     });
 
     for (const row of section.rows) {
-      const wrappedLabels = wrapText(row.label, 86, 9, true);
+      const wrappedLabels = wrapText(row.label, 9, true);
 
       for (const [index, wrapped] of wrappedLabels.entries()) {
         lines.push({
@@ -165,7 +165,7 @@ function makeLines(sections: PdfSection[]) {
         });
       }
 
-      const wrappedLines = wrapText(row.value, 86, 10);
+      const wrappedLines = wrapText(row.value, 10);
 
       for (const [index, wrapped] of wrappedLines.entries()) {
         lines.push({

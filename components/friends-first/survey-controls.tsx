@@ -46,11 +46,13 @@ const responseScaleLabels = [
 export function Question({
   title,
   description,
+  descriptionId,
   hint,
   children,
 }: {
   title: string;
   description?: ReactNode;
+  descriptionId?: string;
   hint?: string;
   children: ReactNode;
 }) {
@@ -60,7 +62,9 @@ export function Question({
     >
       <legend>{title}</legend>
       {description && (
-        <div className="ff-question-description">{description}</div>
+        <div id={descriptionId} className="ff-question-description">
+          {description}
+        </div>
       )}
       {hint && <p className="ff-hint">{hint}</p>}
       <div className="ff-options">{children}</div>

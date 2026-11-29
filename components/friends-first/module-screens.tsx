@@ -31,9 +31,16 @@ import {
   identityAnswerKey,
   identityDimensions,
   questionDescription,
+  questionPdfPrompt,
   questionPrompt,
   surveyModule,
 } from '@/lib/friends-first-survey';
+
+const validAge = (value: string) => {
+  const age = Number(value);
+
+  return Number.isInteger(age) && age >= 20 && age <= 100;
+};
 
 export function AboutYouScreen({
   index,
@@ -44,16 +51,34 @@ export function AboutYouScreen({
   answers: Answers;
   setAnswer: (key: string, value: AnswerValue) => void;
 }) {
+  const age = answerText(answers.age) || '';
+  const invalidAge = age !== '' && !validAge(age);
+
   const screens = [
-    <Question key="age" title={questionPrompt('age')}>
+    <Question
+      key="age"
+      title={questionPrompt('age')}
+      description="Enter an age from 20 to 100."
+      descriptionId="ff-age-guidance"
+    >
       <NumberInput
         type="number"
         min="20"
         max="100"
         inputMode="numeric"
-        value={answerText(answers.age) || ''}
+        value={age}
+        aria-label="Age"
+        aria-invalid={invalidAge}
+        aria-describedby={
+          invalidAge ? 'ff-age-guidance ff-age-error' : 'ff-age-guidance'
+        }
         onChange={(event) => setAnswer('age', event.target.value)}
       />
+      {invalidAge && (
+        <p id="ff-age-error" className="ff-field-error" role="alert">
+          Enter an age from 20 to 100.
+        </p>
+      )}
     </Question>,
     <Question key="height" title={questionPrompt('height')}>
       <HeightFields prefix="height" answers={answers} setAnswer={setAnswer} />
@@ -84,6 +109,7 @@ export function AboutYouScreen({
         <div className="ff-follow-up">
           <Question title={questionPrompt('genderOther')}>
             <Input
+              aria-label={questionPdfPrompt('genderOther')}
               value={answerText(answers.genderOther) || ''}
               onChange={(event) => setAnswer('genderOther', event.target.value)}
             />
@@ -124,6 +150,7 @@ export function AboutYouScreen({
         <div className="ff-follow-up">
           <Question title={questionPrompt('religionOther')}>
             <Input
+              aria-label={questionPdfPrompt('religionOther')}
               value={answerText(answers.religionOther) || ''}
               onChange={(event) =>
                 setAnswer('religionOther', event.target.value)
@@ -288,6 +315,7 @@ export function AboutYouScreen({
           {(answerList(answers.petTypes) || []).includes('Other') && (
             <Question title={questionPrompt('petOther')}>
               <Input
+                aria-label={questionPdfPrompt('petOther')}
                 value={answerText(answers.petOther) || ''}
                 onChange={(event) => setAnswer('petOther', event.target.value)}
               />
@@ -310,8 +338,25 @@ export function ConsiderationScreen({
   answers: Answers;
   setAnswer: (key: string, value: AnswerValue) => void;
 }) {
+  const minAge = answerText(answers.minAge) || '';
+  const maxAge = answerText(answers.maxAge) || '';
+
+  const invalidAgeRange =
+    (minAge !== '' && !validAge(minAge)) ||
+    (maxAge !== '' && !validAge(maxAge)) ||
+    (minAge !== '' &&
+      maxAge !== '' &&
+      validAge(minAge) &&
+      validAge(maxAge) &&
+      Number(maxAge) < Number(minAge));
+
   const screens = [
-    <Question key="age-range" title={questionPrompt('ageRange')}>
+    <Question
+      key="age-range"
+      title={questionPrompt('ageRange')}
+      description="Enter ages from 20 to 100. The maximum must be at least the minimum."
+      descriptionId="ff-age-range-guidance"
+    >
       <div className="ff-inline-fields">
         <label htmlFor="consideration-min-age">
           <span>Minimum age</span>
@@ -320,7 +365,13 @@ export function ConsiderationScreen({
             type="number"
             min="20"
             max="100"
-            value={answerText(answers.minAge) || ''}
+            value={minAge}
+            aria-invalid={invalidAgeRange}
+            aria-describedby={
+              invalidAgeRange
+                ? 'ff-age-range-guidance ff-age-range-error'
+                : 'ff-age-range-guidance'
+            }
             onChange={(event) => setAnswer('minAge', event.target.value)}
           />
         </label>
@@ -331,11 +382,22 @@ export function ConsiderationScreen({
             type="number"
             min="20"
             max="100"
-            value={answerText(answers.maxAge) || ''}
+            value={maxAge}
+            aria-invalid={invalidAgeRange}
+            aria-describedby={
+              invalidAgeRange
+                ? 'ff-age-range-guidance ff-age-range-error'
+                : 'ff-age-range-guidance'
+            }
             onChange={(event) => setAnswer('maxAge', event.target.value)}
           />
         </label>
       </div>
+      {invalidAgeRange && (
+        <p id="ff-age-range-error" className="ff-field-error" role="alert">
+          Enter ages from 20 to 100, with maximum at least minimum.
+        </p>
+      )}
     </Question>,
     <div key="height-range" className="ff-stack">
       <Question title={questionPrompt('heightPreference')}>
@@ -397,6 +459,7 @@ export function ConsiderationScreen({
         <div className="ff-follow-up">
           <Question title={questionPrompt('dateGenderOther')}>
             <Input
+              aria-label={questionPdfPrompt('dateGenderOther')}
               value={answerText(answers.dateGenderOther) || ''}
               onChange={(event) =>
                 setAnswer('dateGenderOther', event.target.value)
@@ -452,6 +515,7 @@ export function ConsiderationScreen({
         <div className="ff-follow-up">
           <Question title={questionPrompt('datePoliticsOther')}>
             <Input
+              aria-label={questionPdfPrompt('datePoliticsOther')}
               value={answerText(answers.datePoliticsOther) || ''}
               onChange={(event) =>
                 setAnswer('datePoliticsOther', event.target.value)

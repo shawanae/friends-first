@@ -639,6 +639,21 @@
 .ff-save-note svg {
   width: 14px;
 }
+.ff-footer .ff-clear-in-progress {
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+}
+.ff-clear-in-progress:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.ff-field-error {
+  margin: 0;
+  color: var(--ff-error);
+  font-size: 13px;
+  font-weight: 700;
+}
 .ff-validation {
   flex-basis: 100%;
   margin: 0;
@@ -2449,6 +2464,16 @@
 .ff-about-theme .ff-validation {
   width: fit-content;
   margin-left: auto;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--ff-content) !important;
+  background: var(--ff-error);
+}
+.ff-about-theme .ff-field-error,
+.ff-about-theme .ff-save-note[data-state='load-failed'],
+.ff-about-theme .ff-save-note[data-state='failed'],
+.ff-about-theme .ff-save-note[data-state='clear-failed'] {
+  width: fit-content;
   padding: 7px 10px;
   border-radius: 8px;
   color: var(--ff-content) !important;

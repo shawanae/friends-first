@@ -74,10 +74,11 @@ export default function FriendsFirst() {
     goBack,
     handleSingleChoiceSelection,
     handleTradeoffSelection,
+    hasResponses,
     jumpToPreviewTarget,
-    loaded,
     navigateTo,
     returnToReview,
+    saveStatus,
     setAnswer,
     showHome,
     showPreviewNavigation,
@@ -833,10 +834,18 @@ export default function FriendsFirst() {
               </Button>
             )}
             <div>
-              <span className="ff-save-note">
-                <Check />{' '}
-                {loaded ? 'Saved on this device' : 'Loading responses'}
-              </span>
+              <output className="ff-save-note" data-state={saveStatus} aria-live="polite">
+                {saveStatus === 'saved' && <Check aria-hidden="true" />}
+                {saveStatus === 'loading' && 'Loading responses'}
+                {saveStatus === 'ready' && 'No answers saved yet'}
+                {saveStatus === 'saved' && 'Saved on this device'}
+                {saveStatus === 'load-failed' &&
+                  'Saved responses could not be read in this browser'}
+                {saveStatus === 'failed' &&
+                  'Answers could not be saved in this browser'}
+                {saveStatus === 'clear-failed' &&
+                  'Saved answers could not be cleared in this browser'}
+              </output>
               {step < 9 && canContinue ? (
                 <Button
                   className="ff-continue-button"
@@ -850,6 +859,15 @@ export default function FriendsFirst() {
                   Complete survey
                 </Button>
               ) : null}
+              {hasResponses && (
+                <button
+                  className="ff-clear-link ff-clear-in-progress"
+                  type="button"
+                  onClick={clearResponses}
+                >
+                  <Trash2 aria-hidden="true" /> Clear saved responses
+                </button>
+              )}
             </div>
             {showValidation && !canContinue && step > 0 && (
               <p className="ff-validation">
