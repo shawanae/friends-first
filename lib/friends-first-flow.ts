@@ -15,8 +15,8 @@ import {
   type SurveyScreenDefinition,
 } from '@/lib/friends-first-navigation';
 import {
-  identityAnswerKey,
   identityDimensions,
+  identityResponseComplete,
   scenarios,
   surveyModuleSteps,
 } from '@/lib/friends-first-survey';
@@ -54,6 +54,7 @@ export function hasText(value: AnswerValue | undefined) {
 }
 
 const flexibilityCategories = [
+  ['Age', 'ageRange', ''],
   ['Height', 'heightPreference', 'No'],
   ['Race/Ethnicity', 'dateRace', 'People of any racial/ethnic group'],
   ['Politics', 'datePolitics', ANY_POLITICAL_OUTLOOK],
@@ -63,6 +64,8 @@ const flexibilityCategories = [
     'Any religion, spirituality, or worldview',
   ],
   ['Education', 'dateEducation', 'Any education level'],
+  ['Existing children', 'dateChildren', ''],
+  ['Wanting children in the future', 'partnerChildren', 'No preference'],
   ['Alcohol', 'dateAlcohol', 'Any alcohol-use habit'],
   ['Nicotine', 'dateNicotine', 'Any nicotine-use habit'],
   ['Cannabis', 'dateCannabis', 'Any cannabis-use habit'],
@@ -88,12 +91,23 @@ export function flexibilityDetails(answers: Answers) {
   return flexibilityCategories.map(([category, key, unrestricted]) => {
     const value = answers[key];
 
-    const isUnrestricted = Array.isArray(value)
-      ? value.includes(unrestricted)
-      : value === unrestricted;
+    const isUnrestricted =
+      unrestricted !== '' &&
+      (Array.isArray(value)
+        ? value.includes(unrestricted)
+        : value === unrestricted);
 
     let response =
       category === 'Height' ? heightRangeText(answers) : valueText(value);
+
+    if (category === 'Age')
+      response = `${answerText(answers.minAge) || '—'} to ${answerText(answers.maxAge) || '—'} years`;
+
+    if (category === 'Existing children')
+      response = `Would date someone with children: ${valueText(answers.dateChildren)}`;
+
+    if (category === 'Wanting children in the future')
+      response = `Partner should want children in the future: ${valueText(answers.partnerChildren)}`;
 
     if (
       category === 'Politics' &&
@@ -380,11 +394,29 @@ export function strengthScreenComplete(index: number, answers: Answers) {
 
   if (index === 1)
     return identityDimensions.every((dimension) =>
-      hasText(answers[identityAnswerKey(dimension)]),
+      identityResponseComplete(dimension, answers),
     );
   const definingQualities = answerList(answers.definingQualities) || [];
 
   return definingQualities.length === 3;
+}
+
+export function needsAgeFlexibility(answers: Answers) {
+  return !answerList(answers.flexFirm).includes('Age');
+}
+
+export function ageFlexibilityComplete(answers: Answers) {
+  if (!needsAgeFlexibility(answers)) return true;
+
+  return (
+    validNumber(answers.minAge, 20, 100) &&
+    validNumber(answers.maxAge, 20, 100) &&
+    validNumber(answers.flexMinAge, 20, 100) &&
+    validNumber(answers.flexMaxAge, 20, 100) &&
+    Number(answers.flexMinAge) <= Number(answers.minAge) &&
+    Number(answers.flexMaxAge) >= Number(answers.maxAge) &&
+    Number(answers.flexMaxAge) >= Number(answers.flexMinAge)
+  );
 }
 
 function flexibilityComplete(answers: Answers) {
@@ -394,7 +426,11 @@ function flexibilityComplete(answers: Answers) {
 
   if (constrained.length === 0) return true;
 
-  return hasList(answers.flexFirm) && hasList(answers.flexStrong);
+  return (
+    hasList(answers.flexFirm) &&
+    hasList(answers.flexStrong) &&
+    ageFlexibilityComplete(answers)
+  );
 }
 
 const moduleCompletionRules = {
@@ -429,7 +465,7 @@ export function moduleComplete(module: number, answers: Answers) {
 
 export function surveyProgress(answers: Answers) {
   const identityPairsComplete = identityDimensions.filter((dimension) =>
-    hasText(answers[identityAnswerKey(dimension)]),
+    identityResponseComplete(dimension, answers),
   ).length;
 
   const keep5Count = Array.isArray(answers.keep5) ? answers.keep5.length : 0;
@@ -456,8 +492,9 @@ export function surveyProgress(answers: Answers) {
       ).length / considerationScreenDefinitions.length,
     4: hasConstrainedPreferences
       ? (Number(hasList(answers.flexFirm)) +
-          Number(hasList(answers.flexStrong))) /
-        2
+          Number(hasList(answers.flexStrong)) +
+          Number(ageFlexibilityComplete(answers))) /
+        3
       : Number(moduleComplete(4, answers)),
     5: Math.min(1, pointsTotal(answers.partnerPoints) / 100),
     6:

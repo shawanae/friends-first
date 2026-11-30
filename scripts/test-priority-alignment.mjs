@@ -1,0 +1,198 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import ts from 'typescript';
+
+// Load the project's TypeScript modules without a browser or another dependency.
+const modules = new Map();
+
+async function moduleUrl(file) {
+  if (modules.has(file)) return modules.get(file);
+
+  let code = ts.transpileModule(await fs.readFile(file, 'utf8'), {
+    compilerOptions: {
+      module: ts.ModuleKind.ESNext,
+      target: ts.ScriptTarget.ES2022,
+    },
+  }).outputText;
+
+  for (const match of code.matchAll(/from ['"](@\/lib\/[^'"]+)['"]/g)) {
+    code = code.replaceAll(
+      match[1],
+      await moduleUrl(match[1].replace('@/', '') + '.ts'),
+    );
+  }
+
+  const url =
+    'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
+
+  modules.set(file, url);
+
+  return url;
+}
+
+try {
+  const { calculatePriorityAlignment: calculate, ALIGNMENT_QUESTION_VERSION } =
+    await import(await moduleUrl('lib/friends-first-alignment.ts'));
+
+  const { partnerTraits, essentialTraits, qualityDefinitions } = await import(
+    await moduleUrl('lib/friends-first-options.ts')
+  );
+
+  const { questionDefinition } = await import(
+    await moduleUrl('lib/friends-first-survey.ts')
+  );
+
+  const { migrateSavedAnswers, blankAnswers } = await import(
+    await moduleUrl('lib/friends-first-storage.ts')
+  );
+
+  const { pdfSections } = await import(
+    await moduleUrl('lib/friends-first-review.ts')
+  );
+
+  const points = [30, 25, 20, 10, 8, 4, 2, 1];
+
+  const answers = {
+    ...blankAnswers,
+    partnerPoints: Object.fromEntries(
+      partnerTraits.map((trait, index) => [trait, points[index]]),
+    ),
+    keep5: partnerTraits.slice(0, 5),
+    keep3: partnerTraits.slice(0, 3),
+    keep1: partnerTraits[0],
+  };
+
+  assert.equal(calculate(answers).score, 100);
+
+  const reverse = {
+    ...answers,
+    keep5: partnerTraits.slice(3),
+    keep3: partnerTraits.slice(5),
+    keep1: partnerTraits[7],
+  };
+
+  assert.ok(calculate(reverse).score < 50);
+
+  const nearTie = {
+    ...reverse,
+    partnerPoints: Object.fromEntries(
+      partnerTraits.map((trait, index) => [
+        trait,
+        [18, 12, 12, 12, 12, 12, 11, 11][index],
+      ]),
+    ),
+  };
+
+  assert.ok(
+    calculate(nearTie).score >= 75,
+    'Small reversals beyond the allowance must have a limited penalty.',
+  );
+  assert.equal(
+    calculate({
+      ...answers,
+      partnerPoints: Object.fromEntries(
+        partnerTraits.map((trait, index) => [trait, index < 4 ? 13 : 12]),
+      ),
+    }).status,
+    'similar-priorities',
+  );
+  const result = calculate(answers);
+  assert.equal(
+    new Set(
+      result.comparisons.map((pair) =>
+        [pair.kept, pair.released].sort((a, b) => a.localeCompare(b)).join('|'),
+      ),
+    ).size,
+    result.comparisons.length,
+  );
+  assert.ok(result.comparisons.every((pair) => pair.gap > 0));
+  assert.equal(
+    calculate({
+      ...answers,
+      keep5: [...answers.keep5].reverse(),
+      keep3: [...answers.keep3].reverse(),
+    }).score,
+    result.score,
+  );
+
+  for (const change of [
+    { keep1: '' },
+    { keep3: [partnerTraits[0], partnerTraits[0], partnerTraits[1]] },
+    { keep1: partnerTraits[7] },
+    { partnerPoints: {} },
+    { partnerPoints: { ...answers.partnerPoints, [partnerTraits[0]]: -1 } },
+    { partnerPoints: { ...answers.partnerPoints, Unknown: 0 } },
+    {
+      partnerPoints: {
+        ...answers.partnerPoints,
+        [partnerTraits[0]]: 30.5,
+        [partnerTraits[1]]: 24.5,
+      },
+    },
+  ])
+    assert.equal(calculate({ ...answers, ...change }).status, 'incomplete');
+  assert.equal(
+    calculate({ ...answers, alignmentQuestionVersion: 'future-version' })
+      .status,
+    'unsupported-version',
+  );
+  assert.equal(
+    calculate({ ...answers, alignmentQuestionVersion: '' }).score,
+    null,
+  );
+  const legacy = { ...answers };
+  delete legacy.alignmentQuestionVersion;
+  assert.equal(calculate(migrateSavedAnswers(legacy)).inferredVersion, true);
+  assert.equal(
+    migrateSavedAnswers({
+      ...answers,
+      alignmentQuestionVersion: 'future-version',
+    }).alignmentQuestionVersion,
+    'future-version',
+  );
+  assert.deepEqual(
+    migrateSavedAnswers(migrateSavedAnswers(legacy)),
+    migrateSavedAnswers(legacy),
+  );
+  assert.ok(pdfSections(answers).at(-1).rows[0].value.startsWith('100%'));
+  assert.equal(
+    calculate({
+      ...answers,
+      scenario0: 'Definitely Partner B',
+      religion: 'Other',
+      flexFirm: ['Age'],
+    }).score,
+    result.score,
+  );
+  assert.deepEqual(
+    [...partnerTraits].sort((a, b) => a.localeCompare(b)),
+    [...essentialTraits].sort((a, b) => a.localeCompare(b)),
+  );
+
+  // Wording or definitions affecting this comparison require an explicit version review.
+  const frozenQuestions = {
+    traits: partnerTraits,
+    definitions: [...qualityDefinitions],
+    questions: ['partnerPoints', 'keep5', 'keep3', 'keep1'].map((key) =>
+      questionDefinition(key),
+    ),
+  };
+
+  const fingerprint = createHash('sha256')
+    .update(JSON.stringify(frozenQuestions))
+    .digest('hex');
+
+  assert.equal(ALIGNMENT_QUESTION_VERSION, 'partner-priorities-essentials-v1');
+  assert.equal(
+    fingerprint,
+    '8a846ae9966971a838e62e8e2a78b397abde31db934b56bd3a392a8f5d87f22b',
+    'Scored questions changed: review and version the alignment question set.',
+  );
+  console.log(
+    'PASS: alignment direction, ties, incomplete/invalid answers, single-count pairs, answer order, version handling, saved-response migration, scope, PDF mapping, and frozen question wording.',
+  );
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}

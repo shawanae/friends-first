@@ -7,6 +7,7 @@ import {
   HeightFields,
   NumberInput,
   Question,
+  TradeoffScale,
 } from '@/components/friends-first/survey-controls';
 import {
   answerList,
@@ -30,6 +31,8 @@ import {
 import {
   identityAnswerKey,
   identityDimensions,
+  identityFrequencyPrompt,
+  identityResponseOptions,
   questionDescription,
   questionPdfPrompt,
   questionPrompt,
@@ -55,12 +58,7 @@ export function AboutYouScreen({
   const invalidAge = age !== '' && !validAge(age);
 
   const screens = [
-    <Question
-      key="age"
-      title={questionPrompt('age')}
-      description="Enter an age from 20 to 100."
-      descriptionId="ff-age-guidance"
-    >
+    <Question key="age" title={questionPrompt('age')}>
       <NumberInput
         type="number"
         min="20"
@@ -69,14 +67,16 @@ export function AboutYouScreen({
         value={age}
         aria-label="Age"
         aria-invalid={invalidAge}
-        aria-describedby={
-          invalidAge ? 'ff-age-guidance ff-age-error' : 'ff-age-guidance'
-        }
+        aria-describedby={invalidAge ? 'ff-age-error' : undefined}
         onChange={(event) => setAnswer('age', event.target.value)}
       />
       {invalidAge && (
         <p id="ff-age-error" className="ff-field-error" role="alert">
-          Enter an age from 20 to 100.
+          {Number(age) < 20
+            ? 'Enter an age from 20 to 100.'
+            : Number(age) > 100
+              ? 'Age must be 100 or younger.'
+              : 'Enter your age as a whole number.'}
         </p>
       )}
     </Question>,
@@ -693,49 +693,81 @@ export function StrengthsScreen({
     return (
       <section className="ff-strengths-frame ff-strength-rating-screen">
         <fieldset className="ff-question ff-strength-comparison-question">
-          <legend>For each pair, which description feels more like you?</legend>
+          <legend>How would you describe your usual tendencies?</legend>
+          <p className="ff-question-description">
+            Think about your usual behavior across everyday situations. For each
+            pair, choose how strongly either description fits. You can choose
+            Both equally, Neither describes me, or It depends on the situation.
+            The questions about change and familiar experiences ask how often
+            each statement describes you.
+          </p>
           <div className="ff-strength-self-cards">
             {identityDimensions.map((dimension) => {
               const answerKey = identityAnswerKey(dimension);
 
-              const options = [
-                {
-                  value: dimension.first,
-                  description: dimension.firstDescription,
-                },
-                {
-                  value: dimension.second,
-                  description: dimension.secondDescription,
-                },
-              ];
+              const frequencyPrompt = identityFrequencyPrompt(dimension);
+
+              const prompt =
+                frequencyPrompt ??
+                `Which feels more like you: ${dimension.first} or ${dimension.second}?`;
+
+              const options = identityResponseOptions(dimension);
 
               return (
                 <fieldset className="ff-strength-self-card" key={dimension.key}>
-                  <legend className="ff-visually-hidden">
-                    Which feels more like you: {dimension.first} or{' '}
-                    {dimension.second}?
-                  </legend>
+                  <legend>{prompt}</legend>
+                  {!frequencyPrompt && (
+                    <div className="ff-identity-profiles">
+                      <article aria-label={dimension.first}>
+                        <h3>{dimension.first}</h3>
+                        <p>{dimension.firstDescription}</p>
+                      </article>
+                      <article aria-label={dimension.second}>
+                        <h3>{dimension.second}</h3>
+                        <p>{dimension.secondDescription}</p>
+                      </article>
+                    </div>
+                  )}
+                  {!frequencyPrompt && (
+                    <TradeoffScale
+                      value={answers[answerKey]}
+                      onChange={(value) => setAnswer(answerKey, value)}
+                      options={options.slice(0, 7)}
+                      labels={[
+                        'Definitely',
+                        'Mostly',
+                        'Slightly',
+                        'Both equally',
+                        'Slightly',
+                        'Mostly',
+                        'Definitely',
+                      ]}
+                      accessibleLabel={prompt}
+                    />
+                  )}
                   <RadioGroup
-                    aria-label={`Which feels more like you: ${dimension.first} or ${dimension.second}?`}
+                    aria-label={prompt}
                     value={answerText(answers[answerKey])}
                     onValueChange={(value) => setAnswer(answerKey, value)}
-                    className="ff-strength-self-options"
+                    className="ff-strength-self-options ff-identity-scale"
                   >
-                    {options.map((option, optionIndex) => {
-                      const id = `${answerKey}-${optionIndex + 1}`;
-                      const selected = answers[answerKey] === option.value;
+                    {(frequencyPrompt ? options : options.slice(7)).map(
+                      (option, optionIndex) => {
+                        const id = `${answerKey}-${optionIndex + 1}`;
+                        const selected = answers[answerKey] === option;
 
-                      return (
-                        <label
-                          htmlFor={id}
-                          className={selected ? 'is-selected' : ''}
-                          key={option.value}
-                        >
-                          <RadioGroupItem id={id} value={option.value} />
-                          <span>{option.description}</span>
-                        </label>
-                      );
-                    })}
+                        return (
+                          <label
+                            htmlFor={id}
+                            className={selected ? 'is-selected' : ''}
+                            key={option}
+                          >
+                            <RadioGroupItem id={id} value={option} />
+                            <span>{option}</span>
+                          </label>
+                        );
+                      },
+                    )}
                   </RadioGroup>
                 </fieldset>
               );

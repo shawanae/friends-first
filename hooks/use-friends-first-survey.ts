@@ -11,6 +11,7 @@ import {
 import {
   aboutScreenComplete,
   aboutScreenDefinitions,
+  ageFlexibilityComplete,
   considerationScreenComplete,
   considerationScreenDefinitions,
   firstIncompleteLocation,
@@ -35,6 +36,10 @@ import {
 import { reviewSurveyModules } from '@/lib/friends-first-survey';
 
 const datingPoolKeys = new Set([
+  'minAge',
+  'maxAge',
+  'dateChildren',
+  'partnerChildren',
   'heightPreference',
   'minHeightFeet',
   'minHeightInches',
@@ -188,9 +193,13 @@ export function useFriendsFirstSurvey() {
       if (key === 'heightPreference' && value === 'Yes')
         clear('heightNoPreference');
 
-      if (datingPoolKeys.has(key)) clear('flexFirm', 'flexStrong');
+      if (datingPoolKeys.has(key))
+        clear('flexFirm', 'flexStrong', 'flexMinAge', 'flexMaxAge');
 
       if (key === 'flexFirm') {
+        if (answerList(value).includes('Age'))
+          clear('flexMinAge', 'flexMaxAge');
+
         const firm = answerList(value).filter(
           (item) => item !== 'None of these',
         );
@@ -260,7 +269,10 @@ export function useFriendsFirstSurvey() {
         return constrained.length === 0 || hasList(answers.flexFirm);
 
       if (substep === 2)
-        return constrained.length === 0 || hasList(answers.flexStrong);
+        return (
+          (constrained.length === 0 || hasList(answers.flexStrong)) &&
+          ageFlexibilityComplete(answers)
+        );
 
       return true;
     }
@@ -324,6 +336,9 @@ export function useFriendsFirstSurvey() {
   });
 
   const handleSingleChoiceSelection = (value: string) => {
+    window.clearTimeout(autoAdvanceTimer.current);
+    autoAdvanceTimer.current = undefined;
+
     const screenDefinition =
       view.step === 1
         ? aboutScreenDefinitions[view.substep]
@@ -333,7 +348,6 @@ export function useFriendsFirstSurvey() {
 
     if (screenDefinition?.revealsFollowUp?.(value)) return;
 
-    window.clearTimeout(autoAdvanceTimer.current);
     autoAdvanceTimer.current = window.setTimeout(
       () => continueForwardRef.current(),
       250,

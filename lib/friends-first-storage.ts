@@ -10,6 +10,9 @@ import {
   ANY_POLITICAL_OUTLOOK,
   considerationPoliticalOptions,
   considerationReligionOptions,
+  drawTraits,
+  essentialTraits,
+  lifeValues,
   legacyTradeoffResponses,
   partnerTraits,
   politicalOptions,
@@ -20,19 +23,24 @@ import {
   AMERICAN_INDIAN_LABEL,
   scenarios,
 } from '@/lib/friends-first-survey';
+import { ALIGNMENT_QUESTION_VERSION } from '@/lib/friends-first-alignment';
 
 const STORAGE_PREFIX = 'friends-first-responses-v';
 const STORAGE_VERSION = 2;
 export const STORAGE_KEY = `${STORAGE_PREFIX}${STORAGE_VERSION}`;
 
-const SCENARIO_SET_VERSION = 'closeness-autonomy-v1';
-const IDENTITY_MODULE_VERSION = 'paired-comparisons-v2';
+const SCENARIO_SET_VERSION = 'relationship-tradeoffs-v2';
+const IDENTITY_MODULE_VERSION = 'contextual-tendencies-v3';
+const FLEXIBILITY_VERSION = 'separate-children-and-age-v2';
 const LEGACY_AMERICAN_INDIAN_VALUE = `${AMERICAN_INDIAN_LABEL} (${AMERICAN_INDIAN_DESCRIPTION.slice(0, -1)})`;
 
 export const blankAnswers = {
+  alignmentQuestionVersion: ALIGNMENT_QUESTION_VERSION,
+  alignmentVersionSource: 'recorded-with-version',
   partnerPoints: {},
   scenarioSetVersion: SCENARIO_SET_VERSION,
   identityModuleVersion: IDENTITY_MODULE_VERSION,
+  flexibilityVersion: FLEXIBILITY_VERSION,
 } satisfies Answers;
 
 const hasText = (value: AnswerValue | undefined) =>
@@ -54,7 +62,43 @@ export function removeSavedResponseVersions(includeCurrent = false) {
 
 export function migrateSavedAnswers(saved: Answers) {
   const migrated = { ...saved };
+
+  if (!migrated.alignmentQuestionVersion) {
+    migrated.alignmentQuestionVersion = ALIGNMENT_QUESTION_VERSION;
+    migrated.alignmentVersionSource = 'inferred-from-compatible-answers';
+  }
+
   delete migrated.selfPoints;
+
+  // Newly added categories need an explicit classification on existing surveys.
+  if (migrated.flexibilityVersion !== FLEXIBILITY_VERSION) {
+    delete migrated.flexFirm;
+    delete migrated.flexStrong;
+    delete migrated.flexMinAge;
+    delete migrated.flexMaxAge;
+    migrated.flexibilityVersion = FLEXIBILITY_VERSION;
+  }
+
+  if (Array.isArray(migrated.chooseMe))
+    migrated.chooseMe = migrated.chooseMe.filter((trait) =>
+      drawTraits.includes(trait),
+    );
+
+  if (Array.isArray(migrated.keep5))
+    migrated.keep5 = migrated.keep5.filter((trait) =>
+      essentialTraits.includes(trait),
+    );
+
+  if (Array.isArray(migrated.keep3))
+    migrated.keep3 = migrated.keep3.filter((trait) =>
+      answerList(migrated.keep5).includes(trait),
+    );
+
+  if (
+    hasText(migrated.keep1) &&
+    !answerList(migrated.keep3).includes(answerText(migrated.keep1))
+  )
+    delete migrated.keep1;
 
   if (
     migrated['identity-ease-drive'] === 'Driven' &&
@@ -62,20 +106,27 @@ export function migrateSavedAnswers(saved: Answers) {
   )
     migrated['identity-content-drive'] = 'Driven';
 
-  if (migrated.identityModuleVersion === 'paired-comparisons-v1') {
+  if (Array.isArray(migrated.lifeValues))
+    migrated.lifeValues = [
+      ...new Set(
+        migrated.lifeValues.map((value) =>
+          value === 'Security' ? 'Stability' : value,
+        ),
+      ),
+    ].filter((value) => lifeValues.includes(value));
+
+  if (migrated.identityModuleVersion !== IDENTITY_MODULE_VERSION) {
     migrated.definingQualities = Array.isArray(migrated.definingQualities)
       ? migrated.definingQualities.filter((quality) =>
           selfQualities.includes(quality),
         )
       : [];
-    migrated.identityModuleVersion = IDENTITY_MODULE_VERSION;
-  } else if (migrated.identityModuleVersion !== IDENTITY_MODULE_VERSION) {
+
     for (const key of Object.keys(migrated)) {
       if (key.startsWith('strength-') || key.startsWith('identity-'))
         delete migrated[key];
     }
 
-    delete migrated.definingQualities;
     migrated.identityModuleVersion = IDENTITY_MODULE_VERSION;
   }
 
@@ -99,17 +150,13 @@ export function migrateSavedAnswers(saved: Answers) {
   }
 
   if (migrated.scenarioSetVersion !== SCENARIO_SET_VERSION) {
-    const shiftedResponses = [
-      migrated.scenario3,
-      migrated.scenario4,
-      migrated.scenario5,
-    ];
+    const isPreviousSet =
+      migrated.scenarioSetVersion === 'closeness-autonomy-v1';
 
-    for (let index = 2; index < scenarios.length; index += 1) {
-      const response = shiftedResponses[index - 2];
-
-      if (response === undefined) delete migrated[`scenario${index}`];
-      else migrated[`scenario${index}`] = response;
+    for (let index = 0; index < scenarios.length; index += 1) {
+      // Scenarios 3 and 4 retain their previous wording and answer meaning.
+      if (isPreviousSet && (index === 2 || index === 3)) continue;
+      delete migrated[`scenario${index}`];
     }
 
     migrated.scenarioSetVersion = SCENARIO_SET_VERSION;

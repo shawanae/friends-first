@@ -1,17 +1,11 @@
 'use client';
 
-import {
-  Check,
-  FileDown,
-  HeartHandshake,
-  Trash2,
-  UserRound,
-  Waves,
-} from 'lucide-react';
+import { Check, FileDown, HeartHandshake, Trash2, Waves } from 'lucide-react';
 import {
   Allocator,
   AutoAdvanceContext,
   Choices,
+  NumberInput,
   Question,
   TradeoffScale,
 } from '@/components/friends-first/survey-controls';
@@ -29,7 +23,11 @@ import {
 import { useFriendsFirstSurvey } from '@/hooks/use-friends-first-survey';
 import { buildFriendsFirstPdf } from '@/lib/friends-first-pdf';
 import { pdfSections } from '@/lib/friends-first-review';
-import { answerList, answerPoints } from '@/lib/friends-first-answers';
+import {
+  answerList,
+  answerPoints,
+  answerText,
+} from '@/lib/friends-first-answers';
 import {
   aboutScreenComplete,
   aboutScreenDefinitions,
@@ -41,6 +39,7 @@ import {
   considerationSections,
   flexibilityDetails,
   hasText,
+  needsAgeFlexibility,
   questionLocation,
   surveyProgress,
 } from '@/lib/friends-first-flow';
@@ -56,11 +55,17 @@ import {
 } from '@/lib/friends-first-survey';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { PriorityAlignment } from '@/components/friends-first/priority-alignment';
+import {
+  alignmentTitle,
+  alignmentSubtitle,
+} from '@/lib/friends-first-alignment';
 
 export default function FriendsFirst() {
   const {
     aboutOverview,
     allocationIntro,
+    alignment,
     answers,
     canContinue,
     clearResponses,
@@ -180,6 +185,8 @@ export default function FriendsFirst() {
         ))}
         <option value="module-8">{surveyModule(8)?.title}</option>
         <option value="module-9">{surveyModule(9)?.title}</option>
+        <option value="complete">Reflection complete</option>
+        <option value="alignment">{alignmentTitle}</option>
       </select>
     </label>
   ) : null;
@@ -286,6 +293,46 @@ export default function FriendsFirst() {
       </>
     );
 
+  if (alignment)
+    return (
+      <main className="ff-shell ff-about-theme ff-strengths-theme">
+        {previewNavigation}
+        <section className="ff-main">
+          <FriendsFirstLogo variant="compact" />
+          <div className="ff-form">
+            <header className="ff-heading">
+              <h2 id="priority-alignment-title">{alignmentTitle}</h2>
+              <p className="ff-section-subheading">{alignmentSubtitle}</p>
+            </header>
+            <PriorityAlignment answers={answers} standalone />
+            <footer className="ff-footer">
+              <Button
+                className="ff-back-button"
+                variant="outline"
+                size="lg"
+                onClick={goBack}
+              >
+                Back
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => navigateTo({ kind: 'review' })}
+              >
+                Review responses
+              </Button>
+              <Button
+                className="ff-continue-button"
+                size="lg"
+                onClick={downloadPdf}
+              >
+                <FileDown /> Download responses as PDF
+              </Button>
+            </footer>
+          </div>
+        </section>
+      </main>
+    );
+
   if (completed)
     return (
       <main className="ff-success">
@@ -302,6 +349,9 @@ export default function FriendsFirst() {
             on a server.
           </p>
           <div className="ff-success-actions">
+            <Button size="lg" onClick={() => navigateTo({ kind: 'alignment' })}>
+              View my alignment
+            </Button>
             <Button size="lg" onClick={downloadPdf}>
               <FileDown /> Download responses as PDF
             </Button>
@@ -372,9 +422,7 @@ export default function FriendsFirst() {
               aria-label={`${currentModule?.title} sections`}
             >
               <header className="ff-about-heading">
-                <h2>
-                  {currentModule?.title} <UserRound aria-hidden="true" />
-                </h2>
+                <h2>{currentModule?.title}</h2>
                 <p className="ff-section-subheading">
                   Choose a section. You can complete them in any order.
                 </p>
@@ -546,6 +594,12 @@ export default function FriendsFirst() {
                     strong preferences. And some are areas where flexibility
                     comes more naturally. Where do you draw the line?
                   </p>
+                  <p>
+                    For each category, consider whether you would date someone
+                    outside the preferences you selected in Your Dating Pool.
+                    Your answers appear beneath each category. Existing children
+                    and wanting children in the future are separate categories.
+                  </p>
                   <dl>
                     <div>
                       <dt>Firm</dt>
@@ -570,7 +624,7 @@ export default function FriendsFirst() {
               {substep === 1 && (
                 <Question
                   title={questionPrompt('flexFirm')}
-                  description="Your Dating Pool answer appears beneath each category."
+                  description="Select categories where you are unlikely or unwilling to consider someone outside your displayed Dating Pool preferences. Classify existing children and wanting children in the future separately."
                 >
                   <FlexibilityChoices
                     options={constrainedFlexibility}
@@ -582,13 +636,46 @@ export default function FriendsFirst() {
               {substep === 2 && (
                 <Question
                   title={questionPrompt('flexStrong')}
-                  description="Anything left will be classified as Flexible."
+                  description="Select categories where exceptions to your displayed Dating Pool preferences are possible. Anything left will be classified as Flexible. Classify existing children and wanting children in the future separately."
                 >
                   <FlexibilityChoices
                     options={strongFlexibilityOptions}
                     value={answers.flexStrong}
                     onChange={(value) => setAnswer('flexStrong', value)}
                   />
+                </Question>
+              )}
+              {substep === 2 && needsAgeFlexibility(answers) && (
+                <Question
+                  title={questionPrompt('flexibleAgeRange')}
+                  description={`Your Dating Pool range is ${answerText(answers.minAge) || '—'} to ${answerText(answers.maxAge) || '—'}. Enter a minimum and maximum that include that range. Ages must be between 20 and 100.`}
+                >
+                  <div className="ff-inline-fields">
+                    <label htmlFor="flex-min-age">
+                      <span>Minimum age</span>
+                      <NumberInput
+                        id="flex-min-age"
+                        min="20"
+                        max={answerText(answers.minAge) || '100'}
+                        value={answerText(answers.flexMinAge)}
+                        onChange={(event) =>
+                          setAnswer('flexMinAge', event.target.value)
+                        }
+                      />
+                    </label>
+                    <label htmlFor="flex-max-age">
+                      <span>Maximum age</span>
+                      <NumberInput
+                        id="flex-max-age"
+                        min={answerText(answers.maxAge) || '20'}
+                        max="100"
+                        value={answerText(answers.flexMaxAge)}
+                        onChange={(event) =>
+                          setAnswer('flexMaxAge', event.target.value)
+                        }
+                      />
+                    </label>
+                  </div>
                 </Question>
               )}
               {substep === 3 && <FlexibilitySummary answers={answers} />}
@@ -622,6 +709,7 @@ export default function FriendsFirst() {
                 value={answerPoints(answers.partnerPoints)}
                 onChange={(value) => setAnswer('partnerPoints', value)}
                 compact
+                showDefinitions
               />
             </section>
           )}
@@ -711,6 +799,7 @@ export default function FriendsFirst() {
                 >
                   <Choices
                     options={essentialTraits}
+                    showDefinitions
                     value={answers.keep5}
                     onChange={(value) => setAnswer('keep5', value)}
                     multi
@@ -737,6 +826,7 @@ export default function FriendsFirst() {
                     options={essentialTraits.filter((trait) =>
                       (answerList(answers.keep5) || []).includes(trait),
                     )}
+                    showDefinitions
                     value={answers.keep3}
                     onChange={(value) => setAnswer('keep3', value)}
                     multi
@@ -765,6 +855,7 @@ export default function FriendsFirst() {
                     options={essentialTraits.filter((trait) =>
                       (answerList(answers.keep3) || []).includes(trait),
                     )}
+                    showDefinitions
                     value={answers.keep1}
                     onChange={(value) => setAnswer('keep1', value)}
                     cards
@@ -834,7 +925,11 @@ export default function FriendsFirst() {
               </Button>
             )}
             <div>
-              <output className="ff-save-note" data-state={saveStatus} aria-live="polite">
+              <output
+                className="ff-save-note"
+                data-state={saveStatus}
+                aria-live="polite"
+              >
                 {saveStatus === 'saved' && <Check aria-hidden="true" />}
                 {saveStatus === 'loading' && 'Loading responses'}
                 {saveStatus === 'ready' && 'No answers saved yet'}

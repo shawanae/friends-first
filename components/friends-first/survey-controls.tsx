@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useId,
+  useState,
   type ComponentProps,
   type ReactNode,
 } from 'react';
@@ -11,6 +12,13 @@ import { Check, Info, Minus, Plus } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { qualityDefinitions } from '@/lib/friends-first-options';
 import {
   answerText,
   isText,
@@ -113,6 +121,62 @@ export const AutoAdvanceContext = createContext<
   ((value: string) => void) | null
 >(null);
 
+function QualityDefinition({ quality }: { quality: string }) {
+  const [open, setOpen] = useState(false);
+  const definition = qualityDefinitions.get(quality);
+
+  if (!definition) return null;
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        className="ff-quality-definition-trigger"
+        aria-label={`Definition of ${quality}`}
+        openOnHover
+        delay={150}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(':focus-visible')) setOpen(true);
+        }}
+      >
+        <Info aria-hidden="true" />
+      </PopoverTrigger>
+      <PopoverContent
+        className="ff-quality-definition-popup"
+        aria-label={`${quality} definition`}
+        initialFocus={false}
+        finalFocus={false}
+        side="top"
+        sideOffset={8}
+      >
+        <PopoverDescription className="ff-quality-definition-copy">
+          {definition}
+        </PopoverDescription>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function ChoiceDefinition({
+  option,
+  enabled,
+  children,
+}: {
+  option: string;
+  enabled: boolean;
+  children: ReactNode;
+}) {
+  const definition = enabled ? qualityDefinitions.get(option) : undefined;
+
+  if (!definition) return children;
+
+  return (
+    <div className="ff-choice-with-definition">
+      {children}
+      <QualityDefinition quality={option} />
+    </div>
+  );
+}
+
 export function Choices({
   options,
   value,
@@ -123,6 +187,7 @@ export function Choices({
   singleColumn = false,
   twoColumn = false,
   cards = false,
+  showDefinitions = false,
 }: {
   options: readonly string[];
   value?: AnswerValue;
@@ -133,6 +198,7 @@ export function Choices({
   singleColumn?: boolean;
   twoColumn?: boolean;
   cards?: boolean;
+  showDefinitions?: boolean;
 }) {
   const autoAdvance = useContext(AutoAdvanceContext);
   const idPrefix = useId();
@@ -155,32 +221,40 @@ export function Choices({
           const disabled = exclusiveSelected && option !== exclusive;
 
           return (
-            <label
-              htmlFor={`${idPrefix}-${index}`}
-              className={`ff-choice ${active ? 'is-selected' : ''} ${disabled ? 'is-disabled' : ''}`}
+            <ChoiceDefinition
               key={option}
+              option={option}
+              enabled={showDefinitions}
             >
-              <Checkbox
-                id={`${idPrefix}-${index}`}
-                checked={active}
-                disabled={disabled}
-                onCheckedChange={() => {
-                  if (active)
-                    return onChange(selected.filter((item) => item !== option));
+              <label
+                htmlFor={`${idPrefix}-${index}`}
+                className={`ff-choice ${active ? 'is-selected' : ''} ${disabled ? 'is-disabled' : ''}`}
+                key={option}
+              >
+                <Checkbox
+                  id={`${idPrefix}-${index}`}
+                  checked={active}
+                  disabled={disabled}
+                  onCheckedChange={() => {
+                    if (active)
+                      return onChange(
+                        selected.filter((item) => item !== option),
+                      );
 
-                  if (exclusive && option === exclusive)
-                    return onChange([option]);
+                    if (exclusive && option === exclusive)
+                      return onChange([option]);
 
-                  const withoutExclusive = exclusive
-                    ? selected.filter((item) => item !== exclusive)
-                    : selected;
+                    const withoutExclusive = exclusive
+                      ? selected.filter((item) => item !== exclusive)
+                      : selected;
 
-                  if (max && withoutExclusive.length >= max) return;
-                  onChange([...withoutExclusive, option]);
-                }}
-              />
-              <OptionLabel option={option} />
-            </label>
+                    if (max && withoutExclusive.length >= max) return;
+                    onChange([...withoutExclusive, option]);
+                  }}
+                />
+                <OptionLabel option={option} />
+              </label>
+            </ChoiceDefinition>
           );
         })}
       </div>
@@ -196,14 +270,20 @@ export function Choices({
       className={layoutClass}
     >
       {options.map((option, index) => (
-        <label
-          htmlFor={`${idPrefix}-${index}`}
-          className={`ff-choice ${value === option ? 'is-selected' : ''}`}
+        <ChoiceDefinition
           key={option}
+          option={option}
+          enabled={showDefinitions}
         >
-          <RadioGroupItem id={`${idPrefix}-${index}`} value={option} />
-          <OptionLabel option={option} />
-        </label>
+          <label
+            htmlFor={`${idPrefix}-${index}`}
+            className={`ff-choice ${value === option ? 'is-selected' : ''}`}
+            key={option}
+          >
+            <RadioGroupItem id={`${idPrefix}-${index}`} value={option} />
+            <OptionLabel option={option} />
+          </label>
+        </ChoiceDefinition>
       ))}
     </RadioGroup>
   );
@@ -212,12 +292,20 @@ export function Choices({
 export function TradeoffScale({
   value,
   onChange,
+  options = responseScale,
+  labels = responseScaleLabels,
+  accessibleLabel = 'Partner preference',
 }: {
   value?: AnswerValue;
   onChange: (value: string) => void;
+  options?: string[];
+  labels?: string[];
+  accessibleLabel?: string;
 }) {
-  const selectedIndex = isText(value) ? responseScale.indexOf(value) : -1;
-  const sliderValue = selectedIndex >= 0 ? selectedIndex : 3;
+  const selectedIndex = isText(value) ? options.indexOf(value) : -1;
+
+  const sliderValue =
+    selectedIndex >= 0 ? selectedIndex : Math.floor(options.length / 2);
 
   return (
     <fieldset className="ff-tradeoff-response">
@@ -227,7 +315,7 @@ export function TradeoffScale({
       <div className="ff-slider-control">
         <div className="ff-slider-wrap">
           <div className="ff-slider-dots" aria-hidden="true">
-            {responseScale.map((option, index) => (
+            {options.map((option, index) => (
               <span
                 className={selectedIndex === index ? 'is-selected' : ''}
                 key={option}
@@ -238,22 +326,20 @@ export function TradeoffScale({
             className={`ff-decision-slider ${selectedIndex >= 0 ? 'has-value' : ''}`}
             type="range"
             min="0"
-            max="6"
+            max={options.length - 1}
             step="1"
             value={sliderValue}
-            aria-label="Partner preference"
+            aria-label={accessibleLabel}
             aria-valuetext={
-              selectedIndex >= 0
-                ? responseScale[selectedIndex]
-                : 'No choice selected'
+              selectedIndex >= 0 ? options[selectedIndex] : 'No choice selected'
             }
             onChange={(event) =>
-              onChange(responseScale[Number(event.currentTarget.value)])
+              onChange(options[Number(event.currentTarget.value)])
             }
           />
         </div>
         <div className="ff-slider-labels">
-          {responseScale.map((option, index) => (
+          {options.map((option, index) => (
             <button
               type="button"
               className={selectedIndex === index ? 'is-selected' : ''}
@@ -261,7 +347,7 @@ export function TradeoffScale({
               onClick={() => onChange(option)}
             >
               <span className="ff-slider-label-short">
-                {responseScaleLabels[index]}
+                {labels[index] ?? option}
               </span>
               <span className="ff-slider-label-full">{option}</span>
             </button>
@@ -325,12 +411,14 @@ export function Allocator({
   onChange,
   cardLayout = false,
   compact = false,
+  showDefinitions = false,
 }: {
   items: string[];
   value: Points;
   onChange: (value: Points) => void;
   cardLayout?: boolean;
   compact?: boolean;
+  showDefinitions?: boolean;
 }) {
   const total = items.reduce((sum, item) => sum + (value[item] ?? 0), 0);
 
@@ -396,7 +484,10 @@ export function Allocator({
       )}
       {items.map((item) => (
         <div className="ff-trait" key={item}>
-          <span className="ff-trait-name">{item}</span>
+          <span className="ff-trait-name">
+            {item}
+            {showDefinitions && <QualityDefinition quality={item} />}
+          </span>
           <div className="ff-point-controls">
             <button
               type="button"

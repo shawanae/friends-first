@@ -42,6 +42,13 @@ export function shouldIncludeFriendsFirstPdfResponse(
   if (key === 'datePoliticsOther')
     return includes(answers.datePolitics, 'Other');
 
+  if (key === 'flexibleAgeRange')
+    return (
+      !includes(answers.flexFirm, 'Age') &&
+      hasText(answers.flexMinAge) &&
+      hasText(answers.flexMaxAge)
+    );
+
   return true;
 }
 
@@ -68,11 +75,7 @@ function escapePdfText(value: string) {
   return value.replace(/([\\()])/g, '\\$1');
 }
 
-function wrapText(
-  value: string,
-  fontSize: number,
-  bold = false,
-) {
+function wrapText(value: string, fontSize: number, bold = false) {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
 
@@ -193,6 +196,11 @@ function paginate(lines: PdfLine[]) {
 
   for (const [index, line] of lines.entries()) {
     const lineHeight = line.size * 1.25 + line.gapAfter;
+
+    // Spacing alone must not create a new page.
+    if (!line.text && (current.length === 0 || y - lineHeight < BOTTOM_Y))
+      continue;
+
     let keptBlockHeight = lineHeight;
     let nextIndex = index;
 

@@ -23,6 +23,7 @@ export type SurveyLocation =
   | { kind: 'tradeoff'; challenge: number }
   | { kind: 'appeal' }
   | { kind: 'review' }
+  | { kind: 'alignment' }
   | { kind: 'complete' };
 
 type NavigationDependencies = {
@@ -74,14 +75,16 @@ export function createSurveyNavigation({
     overview: SurveyLocation,
   ) => {
     const currentIndex = screenIndex(definitions, location.screenId);
-    const nextIndex = currentIndex + 1;
 
-    if (
-      currentIndex < 0 ||
-      nextIndex >= definitions.length ||
-      definitions[nextIndex].section !== definitions[currentIndex].section
-    )
-      return overview;
+    if (currentIndex < 0) return overview;
+
+    const nextIndex = definitions.findIndex(
+      (screen, index) =>
+        index > currentIndex &&
+        screen.section === definitions[currentIndex].section,
+    );
+
+    if (nextIndex < 0) return overview;
 
     return questionLocation(location.kind, definitions, nextIndex);
   };
@@ -95,13 +98,16 @@ export function createSurveyNavigation({
     overview: SurveyLocation,
   ) => {
     const currentIndex = screenIndex(definitions, location.screenId);
-    const previousIndex = currentIndex - 1;
 
-    if (
-      currentIndex <= 0 ||
-      definitions[previousIndex].section !== definitions[currentIndex].section
-    )
-      return overview;
+    if (currentIndex < 0) return overview;
+
+    const previousIndex = definitions.findLastIndex(
+      (screen, index) =>
+        index < currentIndex &&
+        screen.section === definitions[currentIndex].section,
+    );
+
+    if (previousIndex < 0) return overview;
 
     return questionLocation(location.kind, definitions, previousIndex);
   };
@@ -166,6 +172,7 @@ export function createSurveyNavigation({
         return { kind: 'review' };
       case 'review':
       case 'complete':
+      case 'alignment':
         return location;
     }
   };
@@ -232,6 +239,8 @@ export function createSurveyNavigation({
         return { kind: 'appeal' };
       case 'complete':
         return { kind: 'review' };
+      case 'alignment':
+        return { kind: 'complete' };
     }
   };
 
@@ -246,6 +255,7 @@ export function createSurveyNavigation({
       allocationIntro: false,
       tradeoffsIntro: false,
       completed: false,
+      alignment: false,
     };
 
     switch (location.kind) {
@@ -311,6 +321,8 @@ export function createSurveyNavigation({
         return { ...base, step: 9 };
       case 'complete':
         return { ...base, step: 9, completed: true };
+      case 'alignment':
+        return { ...base, step: 9, alignment: true };
     }
   };
 
@@ -444,6 +456,10 @@ export function createSurveyNavigation({
   };
 
   const previewLocation = (target: string): SurveyLocation | undefined => {
+    if (target === 'alignment') return { kind: 'alignment' };
+
+    if (target === 'complete') return { kind: 'complete' };
+
     if (target === 'home') return { kind: 'home' };
 
     if (target === 'privacy') return { kind: 'privacy' };

@@ -1,3 +1,5 @@
+import { answerText, type Answers } from '@/lib/friends-first-answers';
+
 export type SurveyQuestionDefinition = {
   prompt: string;
   reviewLabel: string;
@@ -185,9 +187,9 @@ const questionDefinitions = {
     prompt:
       'Now imagine your three closest friends were asked: “What qualities stand out most about this person?”',
     description:
-      'Choose qualities from the list below that they would be most likely to mention first.',
+      'Choose three qualities from the list below that they would be most likely to mention first.',
     pdfPrompt:
-      'Now imagine your three closest friends were asked: “What qualities stand out most about this person?” Choose qualities from the list below that they would be most likely to mention first.',
+      'Now imagine your three closest friends were asked: “What qualities stand out most about this person?” Choose three qualities from the list below that they would be most likely to mention first.',
     reviewLabel: 'Three qualities most central to you',
   },
   flexFirm: {
@@ -197,6 +199,11 @@ const questionDefinitions = {
   flexStrong: {
     prompt: 'Select categories that are strong preferences.',
     reviewLabel: 'Strong preferences',
+  },
+  flexibleAgeRange: {
+    prompt:
+      'If someone otherwise felt like a strong match, what is the widest age range you would realistically consider?',
+    reviewLabel: 'Widest age range considered',
   },
   flexibilityFirmSummary: {
     prompt: 'Which Dating Pool categories are firm boundaries?',
@@ -312,18 +319,62 @@ export type IdentityDimension = (typeof identityDimensions)[number];
 export const identityAnswerKey = (dimension: IdentityDimension) =>
   `identity-${dimension.key}`;
 
+export function identityFrequencyPrompt(dimension: IdentityDimension) {
+  if (dimension.key === 'consistency-adaptability')
+    return 'When plans change unexpectedly, I adjust my approach readily.';
+
+  if (dimension.key === 'familiarity-exploration')
+    return 'When choosing activities or experiences, I tend to choose familiar options.';
+
+  return undefined;
+}
+
+export function identityResponseOptions(dimension: IdentityDimension) {
+  if (identityFrequencyPrompt(dimension))
+    return [
+      'Almost never',
+      'Rarely',
+      'Sometimes',
+      'Often',
+      'Almost always',
+      'It depends on the situation',
+    ];
+
+  return [
+    `Definitely ${dimension.first}`,
+    `Mostly ${dimension.first}`,
+    `Slightly ${dimension.first}`,
+    'Both equally',
+    `Slightly ${dimension.second}`,
+    `Mostly ${dimension.second}`,
+    `Definitely ${dimension.second}`,
+    'Neither describes me',
+    'It depends on the situation',
+  ];
+}
+
+export function identityResponseComplete(
+  dimension: IdentityDimension,
+  answers: Answers,
+) {
+  const value = answers[identityAnswerKey(dimension)];
+
+  return identityResponseOptions(dimension).includes(answerText(value));
+}
+
 export const scenarios = [
   {
-    introduction: 'You have been seeing two people for several months.',
+    introduction:
+      'You have been seeing two people for several months. Both are interested in continuing the relationship.',
     partnerA: [
       'Consistently follows through on promises.',
       'Makes you feel emotionally secure.',
-      'Communicates clearly and directly.',
-      'Physical attraction is present, but moderate.',
+      'Communicates clearly and predictably.',
+      'Physical and romantic attraction are present, but moderate.',
     ],
     partnerB: [
-      'Creates strong chemistry and excitement.',
-      'You feel a powerful physical and romantic attraction.',
+      'Creates strong physical and romantic attraction.',
+      'You feel powerful chemistry when you are together.',
       'Time together feels energizing and memorable.',
       'Communication is generally good, but not predictable.',
     ],
@@ -334,16 +385,16 @@ export const scenarios = [
     introduction:
       'You meet two people who are both interested in a long-term relationship.',
     partnerA: [
-      'Shares many of your lifestyle preferences.',
-      'Similar routines, priorities, and worldview.',
-      'Life together feels easy and comfortable.',
-      'Disagreements are rare.',
+      'Shares many of your routines, priorities, and perspectives.',
+      'Understands your preferences without much explanation.',
+      'Life together feels familiar and comfortable.',
+      'Your conversations often start from a similar point of view.',
     ],
     partnerB: [
-      'Sees the world differently.',
-      'Frequently introduces you to new ideas.',
-      'Encourages growth and self-reflection.',
-      'Discussions are often challenging and thought-provoking.',
+      'Brings different routines, experiences, and perspectives.',
+      'Introduces you to ideas you might otherwise overlook.',
+      'Encourages you to reflect and grow.',
+      'Building a life together would require more adjustment and discussion.',
     ],
     question: 'Which relationship would you be more likely to pursue?',
   },
@@ -382,32 +433,32 @@ export const scenarios = [
   {
     introduction: 'You are choosing between two potential relationships.',
     partnerA: [
-      'Enjoys routine and stability.',
-      'Life together feels predictable and dependable.',
-      'Plans tend to be thoughtful and structured.',
-      'You generally know what to expect.',
+      'Enjoys familiar routines and thoughtful plans.',
+      'Creates a dependable rhythm in everyday life.',
+      'You generally know what to expect from your time together.',
+      'New experiences and spontaneous changes happen less often.',
     ],
     partnerB: [
-      'Enjoys new experiences and spontaneity.',
-      'Frequently introduces fresh ideas and opportunities.',
-      'Life together feels dynamic and surprising.',
-      'Change is often welcomed rather than avoided.',
+      'Enjoys trying unfamiliar activities and exploring new possibilities.',
+      'Frequently suggests spontaneous plans.',
+      'Life together feels varied and full of discovery.',
+      'Plans and routines are more likely to change unexpectedly.',
     ],
     question: 'Which relationship would you be more likely to pursue?',
   },
   {
     introduction: 'You have a strong connection with two people.',
     partnerA: [
-      'Wants a deeply integrated relationship.',
-      'Enjoys sharing experiences, decisions, and daily life.',
-      'Places a high value on emotional closeness.',
-      'The relationship feels highly connected.',
+      'Enjoys sharing experiences, decisions, and daily routines.',
+      'Prefers spending much of their free time together.',
+      'Creates a strong sense of being a team.',
+      'Would want more of your everyday life to be shared.',
     ],
     partnerB: [
-      'Values personal independence.',
-      'Encourages individual goals and interests.',
-      'Believes strong relationships can coexist with significant autonomy.',
-      'The relationship feels supportive without requiring constant togetherness.',
+      'Values maintaining individual interests, friendships, and goals.',
+      'Encourages each person to spend meaningful time independently.',
+      'Offers support while allowing substantial personal space.',
+      'Would want less of your everyday life to revolve around the relationship.',
     ],
     question: 'Which relationship would you be more likely to pursue?',
   },
@@ -423,8 +474,12 @@ function dynamicQuestionDefinition(
 
     if (dimension)
       return {
-        prompt: `Which is more like you: ${dimension.first} or ${dimension.second}?`,
-        reviewLabel: `${dimension.first} or ${dimension.second}`,
+        prompt:
+          identityFrequencyPrompt(dimension) ??
+          `Which is more like you: ${dimension.first} or ${dimension.second}? A: ${dimension.firstDescription} B: ${dimension.secondDescription}`,
+        reviewLabel:
+          identityFrequencyPrompt(dimension) ??
+          `${dimension.first} or ${dimension.second}`,
       };
   }
 
@@ -575,6 +630,7 @@ export const surveyModules: SurveyModuleDefinition[] = [
       'flexibilityFirmSummary',
       'flexibilityStrongSummary',
       'flexibilityFlexibleSummary',
+      'flexibleAgeRange',
     ),
   },
   {

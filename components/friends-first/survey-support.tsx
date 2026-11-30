@@ -172,6 +172,15 @@ export function FlexibilitySummary({ answers }: { answers: Answers }) {
                 <article key={item.category}>
                   <strong>{item.category}</strong>
                   <span>{item.response}</span>
+                  {item.category === 'Age' &&
+                    answers.flexMinAge &&
+                    answers.flexMaxAge &&
+                    item.classification !== 'Firm' && (
+                      <small>
+                        Widest range considered: {valueText(answers.flexMinAge)}{' '}
+                        to {valueText(answers.flexMaxAge)} years
+                      </small>
+                    )}
                   {item.isUnrestricted && <small>No preference selected</small>}
                 </article>
               ))}

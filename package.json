@@ -12,6 +12,7 @@
     "preview:github-pages": "vite preview --config vite.github-pages.config.ts",
     "start": "wrangler dev --config dist/server/wrangler.json",
     "lint": "oxlint",
+    "test:alignment": "node scripts/test-priority-alignment.mjs",
     "format": "oxfmt"
   },
   "dependencies": {

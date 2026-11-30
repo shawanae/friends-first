@@ -77,7 +77,7 @@ export const drawTraits = [
   'Curiosity',
   'Dependability',
   'Ambition',
-  'Charisma',
+  'Warmth',
   'Attraction',
 ];
 
@@ -103,15 +103,31 @@ export const partnerTraits = [
   'Growth',
 ];
 
+export const qualityDefinitions = new Map([
+  ['Kindness', 'Treating others with care and consideration.'],
+  ['Reliability', 'Following through and being someone you can depend on.'],
+  ['Communication', 'Expressing needs clearly and listening to understand.'],
+  [
+    'Emotional Maturity',
+    'Taking responsibility for emotions and handling disagreement thoughtfully.',
+  ],
+  [
+    'Shared Values',
+    'Alignment on beliefs and priorities that shape important life choices.',
+  ],
+  ['Attraction', 'Feeling physically and romantically drawn to someone.'],
+  ['Ambition', 'Pursuing meaningful goals with effort and direction.'],
+  ['Growth', 'Willingness to learn, reflect, and develop over time.'],
+]);
+
 export const essentialTraits = [
   'Reliability',
   'Communication',
   'Shared Values',
   'Kindness',
   'Attraction',
-  'Curiosity',
+  'Growth',
   'Ambition',
-  'Passion',
   'Emotional Maturity',
 ];
 
@@ -127,7 +143,6 @@ export const lifeValues = [
   'Community',
   'Creativity',
   'Curiosity',
-  'Security',
   'Service',
   'Wealth',
   'Education',
