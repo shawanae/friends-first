@@ -18,11 +18,11 @@ The supplied preferences are prefilled: age 27–31 Firm; height 5′9″–6′
 
 Six partner pairs each contain age, height, education, race/ethnicity, and two descriptions of relationship behavior. Description wording varies across everyday settings; the intended moderate/strong levels remain experimental, unvalidated stimuli. Both people are assumed equally interested, and unlisted characteristics equally acceptable.
 
-Participants choose only A, only B, both, or neither. A brief follow-up requires one or two influential characteristics; Overall combination and Something else are available. Something else requires a short explanation. Changing the partner choice resets its reasons to avoid stale attribution. Back navigation retains other answers. There is no auto-advance.
+Participants choose only A, only B, both, or neither. A brief follow-up requires one or two influential characteristics for a choice of A, B, or both. Neither opens separate Partner A and Partner B reason groups; each requires at least one reason and permits all that apply. Overall combination and Something else are available. Something else requires a short explanation. Changing the partner choice resets its reasons to avoid stale attribution. Back navigation retains other answers. There is no auto-advance.
 
 ## Planned comparison map
 
-Design: `full-profile-six-pair-v3`.
+Design: `partner-specific-reasons-v4`.
 
 - Four pairs explore the main preference. One person is outside that preference; the other is inside. All other background characteristics remain within the supplied pool, although particular in-pool values can differ.
 - The first selected relationship quality is stronger outside the preference in two focus pairs and stronger inside it in two. The second selected quality favors the other partner, adding a real trade-off. Neither person is uniformly better on the two descriptions.
@@ -33,8 +33,29 @@ Design: `full-profile-six-pair-v3`.
 
 ## Reflection and provisional rules
 
-Results provide counts and stated reasons for each tested category, not a percentage, grade, or validated consistency score. Both counts separately and does not mean equal preference. Neither remains valid. Missing/incomplete answers are excluded.
+Results use plain-language sentences about whom the participant wanted to get to know and the reasons they gave. Detailed counts and provisional rules are in an optional disclosure. No percentage, grade, or validated consistency score is assigned. Separate reasons for rejected partners are preserved in review and export; category mentions count once per comparison in aggregate totals. Both counts separately and does not mean equal preference. Neither remains valid. Missing/incomplete answers are excluded.
 
 A main preference marked Flexible receives a tentative Worth revisiting reflection only after four completed opportunities, at least three only-inside choices, and at least three mentions of that category among reasons. Other classifications receive descriptive counts. These cutoffs are a transparent prototype rule for review, not an established algorithm or a statistical finding. One-off boundary checks cannot trigger the repeated-pattern statement.
 
 Multiple features differ. Reasons are self-reports, not proof of causation. These hypothetical choices do not establish actual dating behavior. The JSON download contains the exact profiles, comparison plan, configuration, answers, reasons, design identifier, timestamps, and derived observations so future rules can be audited against the same session.
+
+## Answer-informed quality selection (v5)
+
+The default setup now takes the actual complete 100-point allocation and nested retained sets (5, 3, 1). Inputs start blank; no participant priorities are invented. This sandbox still requires manual entry of those earlier answers and does not access main-survey storage. A production integration can supply the same structure directly when Speed Dating is approved.
+
+`selectQualityPlan(input, seed)` is the reusable selection function. Current main-survey partner and retained-quality labels already match the eight sandbox qualities; no conceptual labels such as Curiosity and Growth are merged. Unknown labels, incomplete allocations, duplicate selections, and invalid nesting are rejected.
+
+- Leading allocations are the top two positions including every tie at the second-place cutoff; zero-point qualities are not included as leading allocations.
+- Shared support means a leading allocation also retained in the final three. The four main pairs use two shared qualities when available. If the final retained quality has shared support, it is included.
+- If fewer than two have shared support, the setup explains that difference and includes an exploration quality rather than claiming agreement.
+- The two additional pairs explore qualities appearing in just one of those two sets. If there is no difference, they retain the same pair.
+- Tied candidates remain tied in the evidence record. Seeded sampling picks examples for the session, not a new importance ranking. Different seeds may select different tied candidates as well as shuffle comparisons.
+- Lower allocations are not interpreted as unimportant. No module weights or consistency percentage are introduced.
+
+Use **Show how qualities will be selected** to inspect shared support, differences, ties, actual pairs and rationale before beginning. The rationale is also available in the researcher disclosure on the instruction page. Trial-specific behaviors and reason options use each pair's selected qualities.
+
+Export schema 5 / design `answer-informed-qualities-v5` retains the complete earlier-answer input, candidate/tie sets, selected pairs, selection explanation, exact profiles, responses and reasons. Manual quality selection remains an explicitly labeled testing alternative. Changing modes does not read, write or clear the main survey.
+
+## Ethnicity context correction (v6)
+
+Design `matched-context-ethnicity-v6` holds race/ethnicity identical for both people whenever the pair is testing another preference. Accepted identities rotate across pairs: the supplied two-identity pool appears in three pairs each in the default height session. It no longer repeatedly pits Black/African-American against Asian in unrelated comparisons. If Race/Ethnicity is the explicitly tested category, the planned inside/outside examples remain. The export design identifier distinguishes the changed stimuli; other selection rules and schema 5 are unchanged.
