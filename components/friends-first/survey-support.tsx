@@ -3,6 +3,7 @@
 import { Check } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { type Answers, type AnswerValue } from '@/lib/friends-first-answers';
+import { titleCaseAnswerCard } from '@/lib/friends-first-display';
 import {
   flexibilityDetails,
   flexibilitySummary,
@@ -138,7 +139,7 @@ export function FlexibilityChoices({
               }}
             />
             <span className="ff-flexibility-option-copy">
-              <strong>{option}</strong>
+              <strong>{titleCaseAnswerCard(option)}</strong>
               {active && (
                 <span className="ff-flexibility-selected">
                   <Check aria-hidden="true" /> Selected

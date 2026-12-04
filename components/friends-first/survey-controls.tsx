@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  useId,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from 'react';
+import { useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { Check, Info, Minus, Plus } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -24,6 +19,7 @@ import {
   type AnswerValue,
   type Points,
 } from '@/lib/friends-first-answers';
+import { titleCaseAnswerCard } from '@/lib/friends-first-display';
 import {
   AMERICAN_INDIAN_DESCRIPTION,
   AMERICAN_INDIAN_LABEL,
@@ -94,11 +90,12 @@ export function NumberInput(props: ComponentProps<typeof Input>) {
 
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- The focusable tooltip is inline inside an option label. */
 function OptionLabel({ option }: { option: string }) {
-  if (option !== AMERICAN_INDIAN_LABEL) return <span>{option}</span>;
+  if (option !== AMERICAN_INDIAN_LABEL)
+    return <span>{titleCaseAnswerCard(option)}</span>;
 
   return (
     <span className="ff-option-copy">
-      <span>{option}</span>
+      <span>{titleCaseAnswerCard(option)}</span>
       <span
         className="ff-tooltip-trigger"
         role="button"

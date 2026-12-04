@@ -38,6 +38,7 @@ import {
   considerationSections,
   flexibilityDetails,
   hasText,
+  moduleComplete,
   needsAgeFlexibility,
   questionLocation,
   surveyProgress,
@@ -49,11 +50,11 @@ import {
 } from '@/lib/friends-first-options';
 import {
   questionPrompt,
+  reviewSurveyModules,
   scenarios,
   surveyModule,
 } from '@/lib/friends-first-survey';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import { PriorityAlignment } from '@/components/friends-first/priority-alignment';
 import {
   alignmentTitle,
@@ -263,6 +264,14 @@ export default function FriendsFirst() {
 
   const overallProgress = surveyProgress(answers);
 
+  const completedProgressSteps = [
+    true,
+    step !== 0,
+    ...reviewSurveyModules.map((module) =>
+      moduleComplete(module.step, answers),
+    ),
+  ];
+
   const moduleIntroVisible =
     (step === 2 && substep === 0) ||
     (step === 4 && substep === 0) ||
@@ -277,14 +286,6 @@ export default function FriendsFirst() {
         {previewNavigation}
         <main className="ff-home" tabIndex={-1}>
           <FriendsFirstLogo variant="hero" className="ff-home-brand" heading />
-          <p className="ff-home-tagline">
-            <span>Know what you want...</span>
-            <span>Find it here</span>
-          </p>
-          <p className="ff-home-description">
-            A private reflection on who you are and what matters to you in a
-            partner.
-          </p>
           <Button
             size="lg"
             variant="outline"
@@ -298,7 +299,10 @@ export default function FriendsFirst() {
 
   if (alignment)
     return (
-      <main className="ff-shell ff-about-theme ff-strengths-theme" tabIndex={-1}>
+      <main
+        className="ff-shell ff-about-theme ff-strengths-theme"
+        tabIndex={-1}
+      >
         {previewNavigation}
         <section className="ff-main">
           <FriendsFirstLogo variant="compact" />
@@ -359,7 +363,7 @@ export default function FriendsFirst() {
                 ? 'Saved responses could not be cleared from this browser.'
                 : saveStatus === 'failed'
                   ? 'Your responses could not be saved in this browser. Download the PDF before leaving.'
-                : 'We could not confirm that your responses were saved in this browser. Download the PDF before leaving.'}{' '}
+                  : 'We could not confirm that your responses were saved in this browser. Download the PDF before leaving.'}{' '}
             Nothing was sent to or stored on a server.
           </p>
           <div className="ff-success-actions">
@@ -383,7 +387,7 @@ export default function FriendsFirst() {
 
   return (
     <main
-      className={`ff-shell ${step === 0 ? 'ff-privacy-theme' : step >= 1 && step <= 9 ? 'ff-about-theme' : ''} ${step === 3 ? 'ff-consideration-theme' : ''} ${step >= 2 && step <= 9 ? 'ff-strengths-theme' : ''} ${step === 9 ? 'ff-review-theme' : ''}`}
+      className={`ff-shell ${step === 0 ? 'ff-privacy-theme' : step >= 1 && step <= 9 ? 'ff-about-theme' : ''} ${step === 2 ? 'ff-self-view-theme' : ''} ${step === 3 ? 'ff-consideration-theme' : ''} ${step >= 2 && step <= 9 ? 'ff-strengths-theme' : ''} ${step === 9 ? 'ff-review-theme' : ''}`}
       tabIndex={-1}
     >
       {previewNavigation}
@@ -396,13 +400,57 @@ export default function FriendsFirst() {
               {currentModule?.title ?? 'Friends First'}
             </span>
             <span className="ff-progress-percent">
-              {overallProgress}% of survey complete
+              {overallProgress}% of answers complete
             </span>
           </div>
-          <Progress
-            value={overallProgress}
-            aria-label="Overall survey progress"
-          />
+          <ol className="ff-progress-steps" aria-label="Survey progress">
+            <li
+              className="ff-progress-step is-complete"
+              aria-label="Welcome complete"
+            >
+              <span className="ff-progress-dot">
+                <Check aria-hidden="true" />
+              </span>
+            </li>
+            <li
+              className={`ff-progress-step ${step === 0 ? 'is-current' : 'is-complete is-connected'}`}
+              aria-label={`Privacy notice ${step === 0 ? 'current' : 'complete'}`}
+              aria-current={step === 0 ? 'step' : undefined}
+            >
+              <span className="ff-progress-dot">
+                {step === 0 ? (
+                  <span aria-hidden="true">P</span>
+                ) : (
+                  <Check aria-hidden="true" />
+                )}
+              </span>
+            </li>
+            {reviewSurveyModules.map((module, index) => {
+              const current = step === module.step;
+              const complete = completedProgressSteps[index + 2];
+
+              const status = current
+                ? 'current'
+                : complete
+                  ? 'complete'
+                  : 'upcoming';
+
+              const connected = complete && completedProgressSteps[index + 1];
+
+              return (
+                <li
+                  className={`ff-progress-step is-${status}${connected ? ' is-connected' : ''}`}
+                  aria-label={`Module ${index + 1} of ${reviewSurveyModules.length}: ${module.title}, ${status}${current && complete ? ' and complete' : ''}`}
+                  aria-current={current ? 'step' : undefined}
+                  key={module.id}
+                >
+                  <span className="ff-progress-dot">
+                    <span aria-hidden="true">{index + 1}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
         </div>
         <div className="ff-form">
           {step !== 0 && step !== 1 && step !== 3 && !moduleIntroVisible && (
@@ -915,27 +963,49 @@ export default function FriendsFirst() {
             </section>
           )}
 
-          <footer className="ff-footer">
-            <Button
-              className="ff-back-button"
-              variant="outline"
-              size="lg"
-              onClick={goBack}
-            >
-              {(step === 1 && !aboutOverview && currentSectionQuestion === 1) ||
-              (step === 3 &&
-                !considerationIntro &&
-                !considerationOverview &&
-                currentSectionQuestion === 1)
-                ? 'Back to sections'
-                : 'Back'}
-            </Button>
-            {editingFromReview && step < 9 && (
-              <Button variant="outline" size="lg" onClick={returnToReview}>
-                Return to review
+          <footer className="ff-footer ff-survey-footer">
+            <div className="ff-footer-actions">
+              <Button
+                className="ff-back-button"
+                variant="outline"
+                size="lg"
+                onClick={goBack}
+              >
+                {(step === 1 &&
+                  !aboutOverview &&
+                  currentSectionQuestion === 1) ||
+                (step === 3 &&
+                  !considerationIntro &&
+                  !considerationOverview &&
+                  currentSectionQuestion === 1)
+                  ? 'Back to sections'
+                  : 'Back'}
               </Button>
-            )}
-            <div>
+              {step < 9 && canContinue ? (
+                <Button
+                  className="ff-continue-button"
+                  size="lg"
+                  onClick={continueForward}
+                >
+                  Continue
+                </Button>
+              ) : step === 9 ? (
+                <Button size="lg" onClick={completeSurvey}>
+                  Complete survey
+                </Button>
+              ) : null}
+              {editingFromReview && step < 9 && (
+                <Button
+                  className="ff-return-review-button"
+                  variant="outline"
+                  size="lg"
+                  onClick={returnToReview}
+                >
+                  Return to review
+                </Button>
+              )}
+            </div>
+            <div className="ff-footer-meta">
               <output
                 className="ff-save-note"
                 data-state={saveStatus}
@@ -952,19 +1022,6 @@ export default function FriendsFirst() {
                 {saveStatus === 'clear-failed' &&
                   'Saved answers could not be cleared in this browser'}
               </output>
-              {step < 9 && canContinue ? (
-                <Button
-                  className="ff-continue-button"
-                  size="lg"
-                  onClick={continueForward}
-                >
-                  Continue
-                </Button>
-              ) : step === 9 ? (
-                <Button size="lg" onClick={completeSurvey}>
-                  Complete survey
-                </Button>
-              ) : null}
               {hasResponses && (
                 <button
                   className="ff-clear-link ff-clear-in-progress"

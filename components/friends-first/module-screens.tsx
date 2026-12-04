@@ -1,13 +1,11 @@
 'use client';
 
 import { Input } from '@/components/ui/input';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
   Choices,
   HeightFields,
   NumberInput,
   Question,
-  TradeoffScale,
 } from '@/components/friends-first/survey-controls';
 import {
   answerList,
@@ -693,97 +691,49 @@ export function StrengthsScreen({
 
   if (index === 1)
     return (
-      <section className="ff-strengths-frame ff-strength-rating-screen">
-        <fieldset className="ff-question ff-strength-comparison-question">
-          <legend>How would you describe your usual tendencies?</legend>
-          <p className="ff-question-description">
-            Think about your usual behavior across everyday situations. For each
-            pair, choose how strongly either description fits. You can choose
-            Both equally, Neither describes me, or It depends on the situation.
-            The questions about change and familiar experiences ask how often
-            each statement describes you.
-          </p>
-          <div className="ff-strength-self-cards">
-            {identityDimensions
-              .slice(questionIndex, questionIndex + 1)
-              .map((dimension) => {
-                const answerKey = identityAnswerKey(dimension);
+      <div className="ff-strength-rating-screen">
+        {identityDimensions
+          .slice(questionIndex, questionIndex + 1)
+          .map((dimension) => {
+            const answerKey = identityAnswerKey(dimension);
+            const frequencyPrompt = identityFrequencyPrompt(dimension);
 
-                const frequencyPrompt = identityFrequencyPrompt(dimension);
+            const prompt =
+              frequencyPrompt ??
+              `Which feels more like you: ${dimension.first} or ${dimension.second}?`;
 
-                const prompt =
-                  frequencyPrompt ??
-                  `Which feels more like you: ${dimension.first} or ${dimension.second}?`;
-
-                const options = identityResponseOptions(dimension);
-
-                return (
-                  <fieldset
-                    className="ff-strength-self-card"
-                    key={dimension.key}
-                  >
-                    <legend>{prompt}</legend>
-                    {!frequencyPrompt && (
-                      <div className="ff-identity-profiles">
-                        <article aria-label={dimension.first}>
-                          <h3>{dimension.first}</h3>
-                          <p>{dimension.firstDescription}</p>
-                        </article>
-                        <article aria-label={dimension.second}>
-                          <h3>{dimension.second}</h3>
-                          <p>{dimension.secondDescription}</p>
-                        </article>
-                      </div>
-                    )}
-                    {!frequencyPrompt && (
-                      <TradeoffScale
-                        value={answers[answerKey]}
-                        onChange={(value) => setAnswer(answerKey, value)}
-                        options={options.slice(0, 7)}
-                        labels={[
-                          'Definitely',
-                          'Mostly',
-                          'Slightly',
-                          'Both equally',
-                          'Slightly',
-                          'Mostly',
-                          'Definitely',
-                        ]}
-                        accessibleLabel={prompt}
-                      />
-                    )}
-                    <RadioGroup
-                      aria-label={prompt}
-                      value={answerText(answers[answerKey])}
-                      onValueChange={(value) => {
-                        setAnswer(answerKey, value);
-                      }}
-                      className="ff-strength-self-options ff-identity-scale"
-                    >
-                      {(frequencyPrompt ? options : options.slice(7)).map(
-                        (option, optionIndex) => {
-                          const id = `${answerKey}-${optionIndex + 1}`;
-                          const selected = answers[answerKey] === option;
-
-                          return (
-                            <label
-                              htmlFor={id}
-                              className={selected ? 'is-selected' : ''}
-                              key={option}
-                            >
-                              <RadioGroupItem id={id} value={option} />
-                              <span>{option}</span>
-                            </label>
-                          );
-                        },
-                      )}
-                    </RadioGroup>
-                  </fieldset>
-                );
-              })}
-          </div>
-        </fieldset>
-      </section>
+            return (
+              <Question
+                title={prompt}
+                description={
+                  frequencyPrompt
+                    ? 'Choose how often this describes you.'
+                    : 'Choose the response that fits you best.'
+                }
+                key={dimension.key}
+              >
+                {!frequencyPrompt && (
+                  <div className="ff-identity-profiles">
+                    <article>
+                      <h3>{dimension.first}</h3>
+                      <p>{dimension.firstDescription}</p>
+                    </article>
+                    <article>
+                      <h3>{dimension.second}</h3>
+                      <p>{dimension.secondDescription}</p>
+                    </article>
+                  </div>
+                )}
+                <Choices
+                  options={identityResponseOptions(dimension)}
+                  value={answers[answerKey]}
+                  onChange={(value) => setAnswer(answerKey, value)}
+                  singleColumn
+                />
+              </Question>
+            );
+          })}
+      </div>
     );
 
   return (
