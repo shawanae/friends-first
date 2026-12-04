@@ -1820,6 +1820,17 @@
   display: grid;
   gap: 5px;
 }
+.ff-flexibility-selected {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.ff-flexibility-selected svg {
+  width: 15px;
+  height: 15px;
+}
 .ff-flexibility-option-copy small {
   font-size: 13px;
   font-weight: 500;
@@ -2906,6 +2917,12 @@
     color: var(--ff-contrast);
     background: var(--ff-action);
   }
+}
+.ff-about-theme .ff-flexibility-choices .ff-choice:not(.is-selected):not(.is-disabled):hover,
+.ff-about-theme .ff-flexibility-choices .ff-choice:not(.is-selected):not(.is-disabled):focus-within {
+  border-color: var(--ff-completion) !important;
+  background: var(--ff-content) !important;
+  box-shadow: inset 0 0 0 2px var(--ff-completion);
 }
 
 @media (max-width: 700px) {

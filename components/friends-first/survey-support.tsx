@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { type Answers, type AnswerValue } from '@/lib/friends-first-answers';
 import {
@@ -138,6 +139,11 @@ export function FlexibilityChoices({
             />
             <span className="ff-flexibility-option-copy">
               <strong>{option}</strong>
+              {active && (
+                <span className="ff-flexibility-selected">
+                  <Check aria-hidden="true" /> Selected
+                </span>
+              )}
               {option === 'None of these' && active && (
                 <small>Select again to change your answer.</small>
               )}

@@ -56,8 +56,6 @@ const datingPoolKeys = new Set([
   'datePets',
 ]);
 
-const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
-
 const focusCurrentQuestion = () =>
   requestAnimationFrame(() => {
     const question = document.querySelector('.ff-active-screen .ff-question');
@@ -91,6 +89,9 @@ export function useFriendsFirstSurvey() {
   useLayoutEffect(() => {
     const focusTarget = pendingFocus.current;
     pendingFocus.current = null;
+    if (!focusTarget) return;
+
+    window.scrollTo({ top: 0, behavior: 'instant' });
 
     if (focusTarget === 'question') focusCurrentQuestion();
     if (focusTarget === 'screen')
@@ -320,7 +321,6 @@ export function useFriendsFirstSurvey() {
     pendingFocus.current = focusTarget;
     setShowValidation(false);
     setLocation(destination);
-    scrollToTop();
   };
 
   const continueForward = () => {
