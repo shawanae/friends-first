@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   answerList,
   answerText,
@@ -84,8 +84,6 @@ export function useFriendsFirstSurvey() {
   const [showValidation, setShowValidation] = useState(false);
   const [editingFromReview, setEditingFromReview] = useState(false);
   const [showPreviewNavigation, setShowPreviewNavigation] = useState(false);
-  const continueForwardRef = useRef<() => void>(() => {});
-  const autoAdvanceTimer = useRef<number | undefined>(undefined);
 
   const view = surveyLocationView(location);
 
@@ -148,8 +146,6 @@ export function useFriendsFirstSurvey() {
       active = false;
     };
   }, [answers, hasResponses, loaded]);
-
-  useEffect(() => () => window.clearTimeout(autoAdvanceTimer.current), []);
 
   const setAnswer = (key: string, value: AnswerValue) => {
     setHasResponses(true);
@@ -250,7 +246,8 @@ export function useFriendsFirstSurvey() {
         ? moduleComplete(1, answers)
         : aboutScreenComplete(substep, answers);
 
-    if (step === 2) return strengthScreenComplete(substep, answers);
+    if (step === 2)
+      return strengthScreenComplete(substep, answers, view.selfQuestion);
 
     if (step === 3) {
       if (considerationIntro) return true;
@@ -305,17 +302,12 @@ export function useFriendsFirstSurvey() {
   }, [answers, view]);
 
   const navigateTo = (destination: SurveyLocation) => {
-    window.clearTimeout(autoAdvanceTimer.current);
-    autoAdvanceTimer.current = undefined;
     setShowValidation(false);
     setLocation(destination);
     scrollToTop();
   };
 
   const continueForward = () => {
-    window.clearTimeout(autoAdvanceTimer.current);
-    autoAdvanceTimer.current = undefined;
-
     if (!canContinue) {
       setShowValidation(true);
 
@@ -329,29 +321,6 @@ export function useFriendsFirstSurvey() {
     }
 
     navigateTo(nextSurveyLocation(location));
-  };
-
-  useEffect(() => {
-    continueForwardRef.current = continueForward;
-  });
-
-  const handleSingleChoiceSelection = (value: string) => {
-    window.clearTimeout(autoAdvanceTimer.current);
-    autoAdvanceTimer.current = undefined;
-
-    const screenDefinition =
-      view.step === 1
-        ? aboutScreenDefinitions[view.substep]
-        : view.step === 3
-          ? considerationScreenDefinitions[view.substep]
-          : undefined;
-
-    if (screenDefinition?.revealsFollowUp?.(value)) return;
-
-    autoAdvanceTimer.current = window.setTimeout(
-      () => continueForwardRef.current(),
-      250,
-    );
   };
 
   const handleTradeoffSelection = (value: string) => {
@@ -431,7 +400,6 @@ export function useFriendsFirstSurvey() {
     editingFromReview,
     editReviewSection,
     goBack,
-    handleSingleChoiceSelection,
     handleTradeoffSelection,
     hasResponses,
     jumpToPreviewTarget,

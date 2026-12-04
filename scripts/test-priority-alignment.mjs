@@ -51,6 +51,76 @@ try {
     await moduleUrl('lib/friends-first-review.ts')
   );
 
+  const { createSurveyNavigation } = await import(
+    await moduleUrl('lib/friends-first-navigation.ts')
+  );
+
+  const { identityDimensions, identityAnswerKey, identityResponseOptions } =
+    await import(await moduleUrl('lib/friends-first-survey.ts'));
+
+  const { strengthScreenComplete, hasList, hasText } = await import(
+    await moduleUrl('lib/friends-first-flow.ts')
+  );
+
+  const selfNavigation = createSurveyNavigation({
+    aboutScreenDefinitions: [],
+    considerationScreenDefinitions: [],
+    scenariosLength: 6,
+    strengthQuestionCount: identityDimensions.length,
+    surveyModuleSteps: [2],
+    moduleComplete: () => false,
+    strengthScreenComplete,
+    hasList,
+    hasText,
+  });
+
+  let selfLocation = { kind: 'self', screen: 'comparisons' };
+  const selfAnswers = {};
+
+  for (let question = 0; question < identityDimensions.length; question++) {
+    assert.equal(
+      selfNavigation.surveyLocationView(selfLocation).selfQuestion,
+      question,
+    );
+    assert.equal(strengthScreenComplete(1, selfAnswers, question), false);
+    assert.equal(
+      selfNavigation.firstIncompleteLocation(selfAnswers).question,
+      question,
+    );
+    const dimension = identityDimensions[question];
+    selfAnswers[identityAnswerKey(dimension)] =
+      identityResponseOptions(dimension)[0];
+    assert.equal(strengthScreenComplete(1, selfAnswers, question), true);
+    const following = selfNavigation.nextSurveyLocation(selfLocation);
+    assert.equal(
+      selfNavigation.surveyLocationView(
+        selfNavigation.previousSurveyLocation(following),
+      ).selfQuestion,
+      question,
+    );
+    selfLocation = following;
+  }
+
+  assert.equal(selfLocation.screen, 'defining');
+  assert.equal(
+    selfNavigation.firstIncompleteLocation(selfAnswers).screen,
+    'defining',
+  );
+  assert.equal(
+    selfNavigation.nextSurveyLocation(selfLocation).kind,
+    'dating-intro',
+  );
+  assert.equal(
+    strengthScreenComplete(2, { definingQualities: ['Kindness', 'Curiosity'] }),
+    false,
+  );
+  assert.equal(
+    strengthScreenComplete(2, {
+      definingQualities: ['Kindness', 'Curiosity', 'Ambition'],
+    }),
+    true,
+  );
+
   const points = [30, 25, 20, 10, 8, 4, 2, 1];
 
   const answers = {

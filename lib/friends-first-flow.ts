@@ -389,8 +389,18 @@ export function considerationScreenComplete(index: number, answers: Answers) {
   return considerationScreenDefinitions[index]?.isComplete(answers) ?? false;
 }
 
-export function strengthScreenComplete(index: number, answers: Answers) {
+export function strengthScreenComplete(
+  index: number,
+  answers: Answers,
+  question?: number,
+) {
   if (index === 0) return true;
+
+  if (index === 1 && question !== undefined)
+    return Boolean(
+      identityDimensions[question] &&
+      identityResponseComplete(identityDimensions[question], answers),
+    );
 
   if (index === 1)
     return identityDimensions.every((dimension) =>
@@ -538,6 +548,7 @@ export const {
   aboutScreenDefinitions,
   considerationScreenDefinitions,
   scenariosLength: scenarios.length,
+  strengthQuestionCount: identityDimensions.length,
   surveyModuleSteps,
   moduleComplete,
   strengthScreenComplete,

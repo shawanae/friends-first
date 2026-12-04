@@ -932,9 +932,18 @@
   }
   .ff-footer > div {
     margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
   .ff-save-note {
     display: none;
+  }
+  .ff-save-note[data-state='load-failed'],
+  .ff-save-note[data-state='failed'],
+  .ff-save-note[data-state='clear-failed'] {
+    display: block;
+    flex-basis: 100%;
+    text-align: right;
   }
   .ff-review-toolbar {
     align-items: stretch;
@@ -1219,6 +1228,19 @@
 }
 .ff-home-tagline span:last-child {
   text-align: right;
+}
+.ff-home-description {
+  position: absolute;
+  top: 56%;
+  left: 50%;
+  width: min(420px, calc(100% - 40px));
+  margin: 0;
+  color: var(--ff-content);
+  font-family: 'Manrope', 'Segoe UI', sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+  text-align: center;
+  transform: translateX(-50%);
 }
 .ff-home [data-slot='button'] {
   position: absolute;
@@ -2912,6 +2934,13 @@
     transform: translateX(-50%);
   }
   .ff-home-tagline span:last-child {
+    text-align: center;
+  }
+  .ff-home .ff-home-description {
+    top: 53%;
+    bottom: auto;
+    width: min(360px, calc(100% - 40px));
+    font-size: 16px;
     text-align: center;
   }
   .ff-privacy-theme .ff-form {

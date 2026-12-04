@@ -3,7 +3,6 @@
 import { Check, FileDown, HeartHandshake, Trash2, Waves } from 'lucide-react';
 import {
   Allocator,
-  AutoAdvanceContext,
   Choices,
   NumberInput,
   Question,
@@ -77,7 +76,6 @@ export default function FriendsFirst() {
     editingFromReview,
     editReviewSection,
     goBack,
-    handleSingleChoiceSelection,
     handleTradeoffSelection,
     hasResponses,
     jumpToPreviewTarget,
@@ -90,6 +88,7 @@ export default function FriendsFirst() {
     showValidation,
     step,
     substep,
+    selfQuestion,
     tradeoffsIntro,
   } = useFriendsFirstSurvey();
 
@@ -282,12 +281,16 @@ export default function FriendsFirst() {
             <span>Know what you want...</span>
             <span>Find it here</span>
           </p>
+          <p className="ff-home-description">
+            A private reflection on who you are and what matters to you in a
+            partner.
+          </p>
           <Button
             size="lg"
             variant="outline"
             onClick={() => navigateTo({ kind: 'privacy' })}
           >
-            Welcome
+            Start reflection
           </Button>
         </main>
       </>
@@ -471,13 +474,11 @@ export default function FriendsFirst() {
             <div
               className={`ff-active-screen ${showValidation ? 'has-error' : ''}`}
             >
-              <AutoAdvanceContext.Provider value={handleSingleChoiceSelection}>
-                <AboutYouScreen
-                  index={substep}
-                  answers={answers}
-                  setAnswer={setAnswer}
-                />
-              </AutoAdvanceContext.Provider>
+              <AboutYouScreen
+                index={substep}
+                answers={answers}
+                setAnswer={setAnswer}
+              />
             </div>
           )}
 
@@ -485,13 +486,13 @@ export default function FriendsFirst() {
             <div
               className={`ff-active-screen ${showValidation ? 'has-error' : ''}`}
             >
-              <AutoAdvanceContext.Provider value={handleSingleChoiceSelection}>
-                <StrengthsScreen
-                  index={substep}
-                  answers={answers}
-                  setAnswer={setAnswer}
-                />
-              </AutoAdvanceContext.Provider>
+              <StrengthsScreen
+                key={`${substep}-${selfQuestion}`}
+                index={substep}
+                questionIndex={selfQuestion}
+                answers={answers}
+                setAnswer={setAnswer}
+              />
             </div>
           )}
 
@@ -571,13 +572,11 @@ export default function FriendsFirst() {
             <div
               className={`ff-active-screen ${showValidation ? 'has-error' : ''}`}
             >
-              <AutoAdvanceContext.Provider value={handleSingleChoiceSelection}>
-                <ConsiderationScreen
-                  index={substep}
-                  answers={answers}
-                  setAnswer={setAnswer}
-                />
-              </AutoAdvanceContext.Provider>
+              <ConsiderationScreen
+                index={substep}
+                answers={answers}
+                setAnswer={setAnswer}
+              />
             </div>
           )}
 

@@ -667,10 +667,12 @@ export function ConsiderationScreen({
 
 export function StrengthsScreen({
   index,
+  questionIndex = 0,
   answers,
   setAnswer,
 }: {
   index: number;
+  questionIndex?: number;
   answers: Answers;
   setAnswer: (key: string, value: AnswerValue) => void;
 }) {
@@ -702,76 +704,83 @@ export function StrengthsScreen({
             each statement describes you.
           </p>
           <div className="ff-strength-self-cards">
-            {identityDimensions.map((dimension) => {
-              const answerKey = identityAnswerKey(dimension);
+            {identityDimensions
+              .slice(questionIndex, questionIndex + 1)
+              .map((dimension) => {
+                const answerKey = identityAnswerKey(dimension);
 
-              const frequencyPrompt = identityFrequencyPrompt(dimension);
+                const frequencyPrompt = identityFrequencyPrompt(dimension);
 
-              const prompt =
-                frequencyPrompt ??
-                `Which feels more like you: ${dimension.first} or ${dimension.second}?`;
+                const prompt =
+                  frequencyPrompt ??
+                  `Which feels more like you: ${dimension.first} or ${dimension.second}?`;
 
-              const options = identityResponseOptions(dimension);
+                const options = identityResponseOptions(dimension);
 
-              return (
-                <fieldset className="ff-strength-self-card" key={dimension.key}>
-                  <legend>{prompt}</legend>
-                  {!frequencyPrompt && (
-                    <div className="ff-identity-profiles">
-                      <article aria-label={dimension.first}>
-                        <h3>{dimension.first}</h3>
-                        <p>{dimension.firstDescription}</p>
-                      </article>
-                      <article aria-label={dimension.second}>
-                        <h3>{dimension.second}</h3>
-                        <p>{dimension.secondDescription}</p>
-                      </article>
-                    </div>
-                  )}
-                  {!frequencyPrompt && (
-                    <TradeoffScale
-                      value={answers[answerKey]}
-                      onChange={(value) => setAnswer(answerKey, value)}
-                      options={options.slice(0, 7)}
-                      labels={[
-                        'Definitely',
-                        'Mostly',
-                        'Slightly',
-                        'Both equally',
-                        'Slightly',
-                        'Mostly',
-                        'Definitely',
-                      ]}
-                      accessibleLabel={prompt}
-                    />
-                  )}
-                  <RadioGroup
-                    aria-label={prompt}
-                    value={answerText(answers[answerKey])}
-                    onValueChange={(value) => setAnswer(answerKey, value)}
-                    className="ff-strength-self-options ff-identity-scale"
+                return (
+                  <fieldset
+                    className="ff-strength-self-card"
+                    key={dimension.key}
                   >
-                    {(frequencyPrompt ? options : options.slice(7)).map(
-                      (option, optionIndex) => {
-                        const id = `${answerKey}-${optionIndex + 1}`;
-                        const selected = answers[answerKey] === option;
-
-                        return (
-                          <label
-                            htmlFor={id}
-                            className={selected ? 'is-selected' : ''}
-                            key={option}
-                          >
-                            <RadioGroupItem id={id} value={option} />
-                            <span>{option}</span>
-                          </label>
-                        );
-                      },
+                    <legend>{prompt}</legend>
+                    {!frequencyPrompt && (
+                      <div className="ff-identity-profiles">
+                        <article aria-label={dimension.first}>
+                          <h3>{dimension.first}</h3>
+                          <p>{dimension.firstDescription}</p>
+                        </article>
+                        <article aria-label={dimension.second}>
+                          <h3>{dimension.second}</h3>
+                          <p>{dimension.secondDescription}</p>
+                        </article>
+                      </div>
                     )}
-                  </RadioGroup>
-                </fieldset>
-              );
-            })}
+                    {!frequencyPrompt && (
+                      <TradeoffScale
+                        value={answers[answerKey]}
+                        onChange={(value) => setAnswer(answerKey, value)}
+                        options={options.slice(0, 7)}
+                        labels={[
+                          'Definitely',
+                          'Mostly',
+                          'Slightly',
+                          'Both equally',
+                          'Slightly',
+                          'Mostly',
+                          'Definitely',
+                        ]}
+                        accessibleLabel={prompt}
+                      />
+                    )}
+                    <RadioGroup
+                      aria-label={prompt}
+                      value={answerText(answers[answerKey])}
+                      onValueChange={(value) => {
+                        setAnswer(answerKey, value);
+                      }}
+                      className="ff-strength-self-options ff-identity-scale"
+                    >
+                      {(frequencyPrompt ? options : options.slice(7)).map(
+                        (option, optionIndex) => {
+                          const id = `${answerKey}-${optionIndex + 1}`;
+                          const selected = answers[answerKey] === option;
+
+                          return (
+                            <label
+                              htmlFor={id}
+                              className={selected ? 'is-selected' : ''}
+                              key={option}
+                            >
+                              <RadioGroupItem id={id} value={option} />
+                              <span>{option}</span>
+                            </label>
+                          );
+                        },
+                      )}
+                    </RadioGroup>
+                  </fieldset>
+                );
+              })}
           </div>
         </fieldset>
       </section>

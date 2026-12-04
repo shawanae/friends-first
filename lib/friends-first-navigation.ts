@@ -12,7 +12,11 @@ export type SurveyLocation =
   | { kind: 'privacy' }
   | { kind: 'about-overview' }
   | { kind: 'about-question'; screenId: string }
-  | { kind: 'self'; screen: 'intro' | 'comparisons' | 'defining' }
+  | {
+      kind: 'self';
+      screen: 'intro' | 'comparisons' | 'defining';
+      question?: number;
+    }
   | { kind: 'dating-intro' }
   | { kind: 'dating-overview' }
   | { kind: 'dating-question'; screenId: string }
@@ -30,9 +34,14 @@ type NavigationDependencies = {
   aboutScreenDefinitions: SurveyScreenDefinition[];
   considerationScreenDefinitions: SurveyScreenDefinition[];
   scenariosLength: number;
+  strengthQuestionCount: number;
   surveyModuleSteps: readonly number[];
   moduleComplete: (module: number, answers: Answers) => boolean;
-  strengthScreenComplete: (index: number, answers: Answers) => boolean;
+  strengthScreenComplete: (
+    index: number,
+    answers: Answers,
+    question?: number,
+  ) => boolean;
   hasList: (value: Answers[string] | undefined, count?: number) => boolean;
   hasText: (value: Answers[string] | undefined) => boolean;
 };
@@ -45,6 +54,7 @@ export function createSurveyNavigation({
   aboutScreenDefinitions,
   considerationScreenDefinitions,
   scenariosLength,
+  strengthQuestionCount,
   surveyModuleSteps,
   moduleComplete,
   strengthScreenComplete,
@@ -125,6 +135,16 @@ export function createSurveyNavigation({
           kind: 'about-overview',
         });
       case 'self': {
+        if (
+          location.screen === 'comparisons' &&
+          (location.question ?? 0) < strengthQuestionCount - 1
+        )
+          return {
+            kind: 'self',
+            screen: 'comparisons',
+            question: (location.question ?? 0) + 1,
+          };
+
         const index = selfScreens.indexOf(location.screen);
 
         return index < selfScreens.length - 1
@@ -190,6 +210,20 @@ export function createSurveyNavigation({
           kind: 'about-overview',
         });
       case 'self': {
+        if (location.screen === 'defining')
+          return {
+            kind: 'self',
+            screen: 'comparisons',
+            question: strengthQuestionCount - 1,
+          };
+
+        if (location.screen === 'comparisons' && (location.question ?? 0) > 0)
+          return {
+            kind: 'self',
+            screen: 'comparisons',
+            question: (location.question ?? 0) - 1,
+          };
+
         const index = selfScreens.indexOf(location.screen);
 
         return index > 0
@@ -256,6 +290,7 @@ export function createSurveyNavigation({
       tradeoffsIntro: false,
       completed: false,
       alignment: false,
+      selfQuestion: 0,
     };
 
     switch (location.kind) {
@@ -279,6 +314,10 @@ export function createSurveyNavigation({
           ...base,
           step: 2,
           substep: selfScreens.indexOf(location.screen),
+          selfQuestion: Math.min(
+            strengthQuestionCount - 1,
+            Math.max(0, location.question ?? 0),
+          ),
         };
       case 'dating-intro':
         return { ...base, step: 3, considerationIntro: true };
@@ -388,11 +427,18 @@ export function createSurveyNavigation({
       return questionLocation('about-question', aboutScreenDefinitions, index);
     }
 
-    if (incompleteModule === 2)
+    if (incompleteModule === 2) {
+      const question = Array.from(
+        { length: strengthQuestionCount },
+        (_, index) => index,
+      ).find((index) => !strengthScreenComplete(1, answers, index));
+
       return {
         kind: 'self',
-        screen: strengthScreenComplete(1, answers) ? 'defining' : 'comparisons',
+        screen: question === undefined ? 'defining' : 'comparisons',
+        question,
       };
+    }
 
     if (incompleteModule === 3) {
       const index = considerationScreenDefinitions.findIndex(

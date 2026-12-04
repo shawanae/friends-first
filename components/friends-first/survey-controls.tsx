@@ -1,8 +1,6 @@
 'use client';
 
 import {
-  createContext,
-  useContext,
   useId,
   useState,
   type ComponentProps,
@@ -117,10 +115,6 @@ function OptionLabel({ option }: { option: string }) {
 }
 /* oxlint-enable jsx-a11y/prefer-tag-over-role */
 
-export const AutoAdvanceContext = createContext<
-  ((value: string) => void) | null
->(null);
-
 function QualityDefinition({ quality }: { quality: string }) {
   const [open, setOpen] = useState(false);
   const definition = qualityDefinitions.get(quality);
@@ -200,7 +194,6 @@ export function Choices({
   cards?: boolean;
   showDefinitions?: boolean;
 }) {
-  const autoAdvance = useContext(AutoAdvanceContext);
   const idPrefix = useId();
   const selected = Array.isArray(value) ? value : [];
   const exclusiveSelected = Boolean(exclusive && selected.includes(exclusive));
@@ -263,10 +256,7 @@ export function Choices({
   return (
     <RadioGroup
       value={answerText(value)}
-      onValueChange={(nextValue) => {
-        onChange(nextValue);
-        autoAdvance?.(nextValue);
-      }}
+      onValueChange={onChange}
       className={layoutClass}
     >
       {options.map((option, index) => (
