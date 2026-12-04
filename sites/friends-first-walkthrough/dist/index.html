@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A presenter-led walkthrough of the Friends First survey prototype, completed work, and next steps."
+    />
+    <meta name="theme-color" content="#2b1220" />
+    <title>Friends First — Interactive Walkthrough</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to walkthrough</a>
+    <div class="site-shell">
+      <header class="topbar">
+        <div class="brand" aria-label="Friends First walkthrough">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">Friends First</span>
+          <span class="brand-divider" aria-hidden="true"></span>
+          <span class="brand-context">Walkthrough</span>
+        </div>
+        <div class="topbar-actions">
+          <a
+            class="live-link"
+            href="https://friends-first.adventurer1443.chatgpt.site/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open full survey <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </header>
+
+      <main id="main" class="stage-area">
+        <section class="stage stage-prototype is-active" id="prototype" data-stage="0" aria-labelledby="prototype-title">
+          <div class="stage-inner hero-grid">
+            <div class="hero-copy">
+              <p class="eyebrow"><span>01 / 03</span> Friends First as a prototype</p>
+              <h1 id="prototype-title">Dating has constraints.<br /><span>Friends First makes room for reflection.</span></h1>
+            </div>
+            <div class="explorer-card" aria-labelledby="constraint-heading">
+              <div class="card-topline">
+                <span class="card-kicker">Explore the premise</span>
+                <span class="mini-orbit" aria-hidden="true"><i></i><i></i><i></i></span>
+              </div>
+              <h2 id="constraint-heading">What shapes a dating search?</h2>
+              <div class="segmented" role="group" aria-label="Factors in a dating search">
+                <button type="button" class="segment is-selected" data-constraint="pool" aria-pressed="true">Dating pool</button>
+                <button type="button" class="segment" data-constraint="preferences" aria-pressed="false">Preferences</button>
+                <button type="button" class="segment" data-constraint="tradeoffs" aria-pressed="false">Trade-offs</button>
+              </div>
+              <div class="constraint-detail" id="constraint-detail" aria-live="polite"></div>
+              <p class="card-footnote">The prototype does not estimate how many compatible people exist.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="stage stage-built" id="built" data-stage="1" aria-labelledby="built-title" hidden>
+          <div class="stage-inner">
+            <div class="section-heading">
+              <p class="eyebrow"><span>02 / 03</span> So far</p>
+              <h1 id="built-title">A working survey, shaped by feedback</h1>
+              <p>
+                The guided survey is built. I designed its look in Canva, used AI to
+                help implement and debug it, and revised question length and variety
+                after user testing.
+              </p>
+            </div>
+
+            <div class="built-layout">
+              <div class="preview-shell">
+                <div class="preview-chrome">
+                  <div class="preview-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+                  <span>Friends First · short interactive sample</span>
+                  <span class="sample-badge">No answers saved</span>
+                </div>
+                <div class="preview-content" id="survey-preview" aria-live="polite"></div>
+              </div>
+              <div class="built-rail">
+                <p class="rail-kicker">Explore what is built</p>
+                <div class="feature-tabs" role="group" aria-label="Survey samples">
+                  <button type="button" class="feature-tab is-selected" data-feature="self" aria-pressed="true"><span>01</span> Self-view question</button>
+                  <button type="button" class="feature-tab" data-feature="priorities" aria-pressed="false"><span>02</span> Preference points</button>
+                  <button type="button" class="feature-tab" data-feature="tradeoff" aria-pressed="false"><span>03</span> Partner trade-off</button>
+                  <button type="button" class="feature-tab" data-feature="review" aria-pressed="false"><span>04</span> Review and privacy</button>
+                </div>
+                <div class="built-summary">
+                  <strong>Three completed accomplishments</strong>
+                  <p>Guided survey · Canva-led redesign · Private response flow</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="stage stage-next" id="next" data-stage="2" aria-labelledby="next-title" hidden>
+          <div class="stage-inner">
+            <div class="section-heading">
+              <p class="eyebrow"><span>03 / 03</span> Next steps</p>
+              <h1 id="next-title">From answers to useful feedback</h1>
+              <p>
+                The next addition is a consistency-based readiness score, a descriptive
+                profile, and reflection prompts. These results are planned; they are
+                not in the live survey yet.
+              </p>
+            </div>
+
+            <div class="next-layout">
+              <div class="signal-panel">
+                <div class="panel-label-row">
+                  <span class="rail-kicker">Planned scoring inputs</span>
+                  <span class="planned-pill">Coming next</span>
+                </div>
+                <div class="signal-buttons" role="group" aria-label="Planned scoring inputs">
+                  <button type="button" class="signal-button is-selected" data-signal="self" aria-pressed="true"><span class="signal-number">1</span> Self-view</button>
+                  <button type="button" class="signal-button" data-signal="preferences" aria-pressed="false"><span class="signal-number">2</span> Preferences</button>
+                  <button type="button" class="signal-button" data-signal="tradeoffs" aria-pressed="false"><span class="signal-number">3</span> Trade-offs</button>
+                </div>
+                <div class="signal-detail" id="signal-detail" aria-live="polite"></div>
+                <div class="output-row" aria-label="Planned result components">
+                  <span>Consistency score</span><span>Profile</span><span>Reflection prompts</span>
+                </div>
+                <p class="result-caveat">The score will describe answer consistency. It will not declare anyone “ready” or “not ready.”</p>
+              </div>
+
+              <div class="roadmap-panel">
+                <p class="rail-kicker">Build sequence</p>
+                <ol class="roadmap">
+                  <li><span>01</span><div><strong>Define and code the scoring rules</strong><p>Combine self-view, preference, and trade-off signals.</p></div></li>
+                  <li><span>02</span><div><strong>Design the result experience</strong><p>Add the score, profile text, and reflection prompts.</p></div></li>
+                  <li><span>03</span><div><strong>Test the new feedback</strong><p>Check whether people understand the result and its limits.</p></div></li>
+                  <li><span>04</span><div><strong>Demonstrate the full project</strong><p>Show the survey and sample completed profiles and scores.</p></div></li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="presenter-bar">
+        <div class="stage-count" aria-live="polite"><span id="current-step">01</span><span class="count-divider">/</span>03 <span id="current-label">Prototype</span></div>
+        <div class="stage-progress" aria-label="Walkthrough progress"><span id="stage-progress-fill"></span></div>
+        <div class="presenter-actions">
+          <button type="button" class="utility-button" id="notes-button" aria-expanded="false" aria-controls="presenter-notes">Talk track</button>
+          <button type="button" class="utility-button" id="fullscreen-button">Full screen</button>
+          <button type="button" class="nav-button nav-back" id="back-button" disabled>Back</button>
+          <button type="button" class="nav-button nav-next" id="next-button">Next <span aria-hidden="true">→</span></button>
+        </div>
+      </footer>
+
+      <aside class="presenter-notes" id="presenter-notes" hidden aria-label="Presenter talk track">
+        <div class="notes-heading"><strong>Talk track</strong><button type="button" id="close-notes" aria-label="Close talk track">×</button></div>
+        <p id="notes-copy"></p>
+        <p class="notes-hint">Use ← and → for sections, N for this panel, and F for full screen.</p>
+      </aside>
+    </div>
+  </body>
+</html>

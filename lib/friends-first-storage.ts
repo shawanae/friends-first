@@ -29,7 +29,7 @@ const STORAGE_PREFIX = 'friends-first-responses-v';
 const STORAGE_VERSION = 2;
 export const STORAGE_KEY = `${STORAGE_PREFIX}${STORAGE_VERSION}`;
 
-const SCENARIO_SET_VERSION = 'relationship-tradeoffs-v2';
+const SCENARIO_SET_VERSION = 'comfort-growth-v3';
 const IDENTITY_MODULE_VERSION = 'contextual-tendencies-v3';
 const FLEXIBILITY_VERSION = 'separate-children-and-age-v2';
 const LEGACY_AMERICAN_INDIAN_VALUE = `${AMERICAN_INDIAN_LABEL} (${AMERICAN_INDIAN_DESCRIPTION.slice(0, -1)})`;
@@ -154,8 +154,9 @@ export function migrateSavedAnswers(saved: Answers) {
       migrated.scenarioSetVersion === 'closeness-autonomy-v1';
 
     for (let index = 0; index < scenarios.length; index += 1) {
-      // Scenarios 3 and 4 retain their previous wording and answer meaning.
-      if (isPreviousSet && (index === 2 || index === 3)) continue;
+      // Only Scenario 4 changes from v2. Earlier v1 retains Scenario 3 only.
+      if (migrated.scenarioSetVersion === 'relationship-tradeoffs-v2' && index !== 3) continue;
+      if (isPreviousSet && index === 2) continue;
       delete migrated[`scenario${index}`];
     }
 

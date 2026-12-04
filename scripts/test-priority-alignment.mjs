@@ -51,6 +51,19 @@ try {
     await moduleUrl('lib/friends-first-review.ts')
   );
 
+  // A revised comparison must not reuse a choice made against the older profiles.
+  const previousScenarios = {
+    scenarioSetVersion: 'relationship-tradeoffs-v2',
+    ...Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`scenario${i}`, 'Definitely Partner A'])),
+  };
+  const revisedScenarios = migrateSavedAnswers(previousScenarios);
+  assert.equal(revisedScenarios.scenario3, undefined);
+  for (const i of [0, 1, 2, 4, 5])
+    assert.equal(revisedScenarios[`scenario${i}`], 'Definitely Partner A');
+  assert.equal(migrateSavedAnswers({ ...blankAnswers, scenario3: 'Definitely Partner B' }).scenario3, 'Definitely Partner B');
+  assert.match(questionDefinition('scenario3').prompt, /Makes you feel accepted as you are/);
+  assert.match(questionDefinition('scenario3').prompt, /sometimes pushes you outside your comfort zone/);
+
   const { createSurveyNavigation } = await import(
     await moduleUrl('lib/friends-first-navigation.ts')
   );
