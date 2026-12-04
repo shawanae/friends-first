@@ -275,7 +275,7 @@ export default function FriendsFirst() {
     return (
       <>
         {previewNavigation}
-        <main className="ff-home">
+        <main className="ff-home" tabIndex={-1}>
           <FriendsFirstLogo variant="hero" className="ff-home-brand" heading />
           <p className="ff-home-tagline">
             <span>Know what you want...</span>
@@ -298,7 +298,7 @@ export default function FriendsFirst() {
 
   if (alignment)
     return (
-      <main className="ff-shell ff-about-theme ff-strengths-theme">
+      <main className="ff-shell ff-about-theme ff-strengths-theme" tabIndex={-1}>
         {previewNavigation}
         <section className="ff-main">
           <FriendsFirstLogo variant="compact" />
@@ -338,7 +338,7 @@ export default function FriendsFirst() {
 
   if (completed)
     return (
-      <main className="ff-success">
+      <main className="ff-success" tabIndex={-1}>
         {previewNavigation}
         <ReviewSummary answers={answers} printable />
         <div className="ff-success-card">
@@ -347,9 +347,20 @@ export default function FriendsFirst() {
           </div>
           <FriendsFirstLogo variant="card" className="ff-success-logo" />
           <h1>Your reflection is complete.</h1>
-          <p>
-            Your responses remain on this device. Nothing was sent to or stored
-            on a server.
+          <p
+            className={
+              saveStatus === 'saved' ? undefined : 'ff-success-save-warning'
+            }
+            role={saveStatus === 'saved' ? undefined : 'alert'}
+          >
+            {saveStatus === 'saved'
+              ? 'Your responses are saved on this device.'
+              : saveStatus === 'clear-failed'
+                ? 'Saved responses could not be cleared from this browser.'
+                : saveStatus === 'failed'
+                  ? 'Your responses could not be saved in this browser. Download the PDF before leaving.'
+                : 'We could not confirm that your responses were saved in this browser. Download the PDF before leaving.'}{' '}
+            Nothing was sent to or stored on a server.
           </p>
           <div className="ff-success-actions">
             <Button size="lg" onClick={() => navigateTo({ kind: 'alignment' })}>
@@ -373,6 +384,7 @@ export default function FriendsFirst() {
   return (
     <main
       className={`ff-shell ${step === 0 ? 'ff-privacy-theme' : step >= 1 && step <= 9 ? 'ff-about-theme' : ''} ${step === 3 ? 'ff-consideration-theme' : ''} ${step >= 2 && step <= 9 ? 'ff-strengths-theme' : ''} ${step === 9 ? 'ff-review-theme' : ''}`}
+      tabIndex={-1}
     >
       {previewNavigation}
       <ReviewSummary answers={answers} printable />

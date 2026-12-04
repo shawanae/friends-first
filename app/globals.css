@@ -833,6 +833,10 @@
   font-size: 16px;
   line-height: 1.6;
 }
+.ff-success-card > p.ff-success-save-warning {
+  color: var(--ff-error);
+  font-weight: 700;
+}
 .ff-success-actions {
   display: flex;
   justify-content: center;

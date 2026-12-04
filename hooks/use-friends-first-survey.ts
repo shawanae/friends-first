@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   answerList,
   answerText,
@@ -84,8 +84,20 @@ export function useFriendsFirstSurvey() {
   const [showValidation, setShowValidation] = useState(false);
   const [editingFromReview, setEditingFromReview] = useState(false);
   const [showPreviewNavigation, setShowPreviewNavigation] = useState(false);
+  const pendingFocus = useRef<'screen' | 'question' | null>(null);
 
   const view = surveyLocationView(location);
+
+  useLayoutEffect(() => {
+    const focusTarget = pendingFocus.current;
+    pendingFocus.current = null;
+
+    if (focusTarget === 'question') focusCurrentQuestion();
+    if (focusTarget === 'screen')
+      document.querySelector<HTMLElement>('main')?.focus({
+        preventScroll: true,
+      });
+  }, [location]);
 
   useEffect(() => {
     let active = true;
@@ -301,7 +313,11 @@ export function useFriendsFirstSurvey() {
     return true;
   }, [answers, view]);
 
-  const navigateTo = (destination: SurveyLocation) => {
+  const navigateTo = (
+    destination: SurveyLocation,
+    focusTarget: 'screen' | 'question' = 'screen',
+  ) => {
+    pendingFocus.current = focusTarget;
     setShowValidation(false);
     setLocation(destination);
     scrollToTop();
@@ -348,9 +364,8 @@ export function useFriendsFirstSurvey() {
     const incompleteLocation = firstIncompleteLocation(answers);
 
     if (incompleteLocation) {
-      navigateTo(incompleteLocation);
+      navigateTo(incompleteLocation, 'question');
       setShowValidation(true);
-      focusCurrentQuestion();
 
       return;
     }
