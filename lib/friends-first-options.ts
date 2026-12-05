@@ -68,6 +68,55 @@ export const considerationPoliticalOptions = [
   ANY_POLITICAL_OUTLOOK,
 ];
 
+export const considerationAnswerOptions = {
+  dateRace: considerationRaceOptions,
+  dateReligion: considerationReligionOptions,
+  datePolitics: considerationPoliticalOptions,
+  dateEducation: [...educationOptions, 'Any education level'],
+  dateAlcohol: [
+    'Does not drink alcohol',
+    'Occasionally drinks',
+    'Social drinker',
+    'Frequent drinker',
+    'Any alcohol-use habit',
+  ],
+  dateNicotine: [
+    'Does not use nicotine',
+    'Occasionally uses nicotine',
+    'Regularly uses nicotine',
+    'Vapes nicotine',
+    'Cigarette smoker',
+    'Cigar smoker',
+    'Any nicotine-use habit',
+  ],
+  dateCannabis: [
+    'Does not use cannabis',
+    'Occasionally uses cannabis',
+    'Regularly uses cannabis',
+    'Uses edibles',
+    'Smokes cannabis',
+    'Vapes cannabis',
+    'Any cannabis-use habit',
+  ],
+  dateExercise: [
+    'Rarely or never exercises',
+    'Exercises 1–2 times per week',
+    'Exercises 3–4 times per week',
+    'Exercises 5+ times per week',
+    'Competitive athlete',
+    'Any exercise habit',
+  ],
+  datePets: [
+    'No pets',
+    'Dog owner',
+    'Cat owner',
+    'Bird owner',
+    'Reptile owner',
+    'Other pets',
+    'Any pet ownership situation',
+  ],
+} as const;
+
 export const frequencyOptions = ['Yes', 'Sometimes', 'Rarely', 'No'];
 
 export const drawTraits = [

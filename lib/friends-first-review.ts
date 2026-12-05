@@ -1,5 +1,14 @@
 import { isText, type Answers } from '@/lib/friends-first-answers';
 import { heightRangeText, valueText } from '@/lib/friends-first-flow';
+import { orderSelectionsAsPresented } from '@/lib/friends-first-display';
+import {
+  considerationAnswerOptions,
+  drawTraits,
+  essentialTraits,
+  lifeValues,
+  raceOptions,
+  selfQualities,
+} from '@/lib/friends-first-options';
 import {
   boundaryQuestions,
   boundaryReviewValue,
@@ -23,8 +32,51 @@ import {
   priorityAlignmentHighlights,
 } from '@/lib/friends-first-alignment';
 
+const reviewSelectionOptions: Record<string, readonly string[]> = {
+  race: raceOptions,
+  nicotineTypes: [
+    'Cigarettes',
+    'Cigars',
+    'Vapes/E-cigarettes',
+    'Hookah',
+    'Other',
+  ],
+  cannabisTypes: ['Smoking', 'Vaping', 'Edibles', 'Other'],
+  lifeValues,
+  petTypes: [
+    'Dog(s)',
+    'Cat(s)',
+    'Bird(s)',
+    'Fish',
+    'Reptile(s)',
+    'Small mammals',
+    'Other',
+  ],
+  definingQualities: selfQualities,
+  dateGender: [
+    'Women',
+    'Men',
+    'Non-binary people',
+    'Self-described gender identities',
+    'People of any gender identity',
+    'Other',
+  ],
+  ...considerationAnswerOptions,
+  keep5: essentialTraits,
+  keep3: essentialTraits,
+  keep1: essentialTraits,
+  chooseMe: drawTraits,
+};
+
 export function prepareSummaryAnswers(answers: Answers) {
   const prepared = { ...answers };
+
+  for (const [key, options] of Object.entries(reviewSelectionOptions)) {
+    const selected = answers[key];
+
+    if (Array.isArray(selected))
+      prepared[key] = orderSelectionsAsPresented(selected, options);
+  }
 
   const scalar = (key: string, fallback: string) => {
     const value = answers[key];

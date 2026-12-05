@@ -38,37 +38,62 @@ export function ReviewSummary({
           </p>
         </div>
       )}
-      {reviewSurveyModules.map((module, sectionIndex) => (
-        <section className="ff-review-section" key={module.id}>
-          {onEdit ? (
-            <div className="ff-review-section-heading">
-              <h3>{module.title}</h3>
-              <button
-                className="ff-review-edit"
-                type="button"
-                aria-label={`Edit ${module.title}`}
-                onClick={() => onEdit(sectionIndex)}
-              >
-                Edit
-              </button>
-            </div>
-          ) : (
-            <h3>{module.title}</h3>
-          )}
+      {reviewSurveyModules.map((module, sectionIndex) => {
+        const visibleRows = module.reviewRows.filter(({ key }) =>
+          shouldIncludeFriendsFirstPdfResponse(key, answers),
+        );
+        const unanswered = visibleRows.filter(
+          ({ key }) => valueText(prepared[key]) === 'Not answered',
+        ).length;
+        const answerList = (
           <dl>
-            {module.reviewRows
-              .filter(({ key }) =>
-                shouldIncludeFriendsFirstPdfResponse(key, answers),
-              )
-              .map(({ key, label }) => (
-                <div key={key}>
-                  <dt>{label}</dt>
-                  <dd>{valueText(prepared[key])}</dd>
-                </div>
-              ))}
+            {visibleRows.map(({ key, label }) => (
+              <div key={key}>
+                <dt>{label}</dt>
+                <dd>{valueText(prepared[key])}</dd>
+              </div>
+            ))}
           </dl>
-        </section>
-      ))}
+        );
+
+        return (
+          <section className="ff-review-section" key={module.id}>
+            {onEdit ? (
+              <>
+                <div className="ff-review-section-heading">
+                  <h3>{module.title}</h3>
+                  <button
+                    className="ff-review-edit"
+                    type="button"
+                    aria-label={`Edit ${module.title}`}
+                    onClick={() => onEdit(sectionIndex)}
+                  >
+                    Edit
+                  </button>
+                </div>
+                <p
+                  className={`ff-review-status ${unanswered ? 'has-unanswered' : ''}`}
+                >
+                  {unanswered
+                    ? `${unanswered} ${unanswered === 1 ? 'answer' : 'answers'} missing`
+                    : `${visibleRows.length} ${visibleRows.length === 1 ? 'response' : 'responses'} recorded`}
+                </p>
+                <details className="ff-review-details">
+                  <summary aria-label={`Review answers for ${module.title}`}>
+                    View answers
+                  </summary>
+                  {answerList}
+                </details>
+              </>
+            ) : (
+              <>
+                <h3>{module.title}</h3>
+                {answerList}
+              </>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }

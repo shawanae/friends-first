@@ -75,8 +75,8 @@
   --cream: var(--ff-content);
   --paper: var(--ff-content);
   --line: var(--ff-navigation);
-  --ff-space-heading-subheading: 18px;
-  --ff-space-heading-content: 15px;
+  --ff-space-heading-subheading: 16px;
+  --ff-space-heading-content: 16px;
   --ff-line-heading: 1.35;
   --ff-line-copy: 1.5;
   --ff-space-question: 24px;
@@ -339,7 +339,7 @@
 .ff-question {
   min-width: 0;
   margin: 0;
-  padding: clamp(21px, 3vw, 30px);
+  padding: 24px;
   border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
   border-radius: 16px;
   background: var(--ff-content);
@@ -382,19 +382,19 @@
 }
 .ff-options {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 .ff-choice-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
+  gap: 8px;
 }
 .ff-choice {
   display: flex;
   min-height: 48px;
-  align-items: flex-start;
-  gap: 11px;
-  padding: 12px 13px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
   border: 1px solid var(--ff-content);
   border-radius: 10px;
   color: var(--ff-contrast);
@@ -423,7 +423,7 @@
   width: 18px;
   height: 18px;
   flex: 0 0 auto;
-  margin-top: 2px;
+  margin-top: 0;
 }
 .ff-option-copy {
   display: inline-flex;
@@ -556,11 +556,11 @@
 .ff-inline-fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 16px;
 }
 .ff-inline-fields label span {
   display: block;
-  margin-bottom: 7px;
+  margin-bottom: 8px;
   color: var(--muted);
   font-size: 12px;
   font-weight: 750;
@@ -1130,8 +1130,8 @@
   display: grid;
   min-height: 160px;
   align-content: center;
-  gap: 9px;
-  padding: 26px;
+  gap: 8px;
+  padding: 24px;
   border: 1px solid var(--ff-navigation);
   border-radius: 14px;
   color: var(--ff-contrast);
@@ -1438,7 +1438,7 @@
 }
 .ff-pool-answer-recap p {
   color: var(--ff-content);
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -1470,11 +1470,11 @@
   min-height: 0;
 }
 .ff-about-theme .ff-about-section-grid {
-  gap: 26px 20px;
+  gap: 24px 16px;
 }
 .ff-about-theme .ff-about-section {
   min-height: 162px;
-  gap: 9px;
+  gap: 8px;
   border: 2px solid var(--ff-navigation);
   border-radius: 36px;
   color: var(--ff-contrast);
@@ -1736,7 +1736,7 @@
 }
 .ff-strength-rating-screen .ff-choice {
   gap: 8px;
-  padding: 16px;
+  padding: 8px 16px;
 }
 /* Exercise frames use their own border, without a second question border. */
 .ff-strengths-frame {
@@ -2430,19 +2430,19 @@
   text-align: center;
 }
 .ff-reciprocal-frame .ff-hint {
-  margin-bottom: 15px;
+  margin-bottom: 16px;
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
   font-size: 16px;
   font-weight: 700;
 }
 .ff-reciprocal-frame .ff-choice-grid {
-  gap: 18px;
+  gap: 16px;
 }
 .ff-reciprocal-frame .ff-choice {
-  min-height: 112px;
+  min-height: 80px;
   align-items: center;
   justify-content: center;
-  padding: 22px;
+  padding: 8px 16px;
   border-radius: 28px;
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
   font-size: var(--ff-type-option);
@@ -2514,7 +2514,7 @@
   margin-bottom: var(--ff-space-heading-content);
 }
 .ff-question.ff-question-with-count-instruction > .ff-hint {
-  margin-bottom: 15px;
+  margin-bottom: 16px;
 }
 .ff-priority-round-3 .ff-choice-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2540,13 +2540,13 @@
   font-weight: 900;
 }
 .ff-priority-frame .ff-choice-grid {
-  gap: 14px;
+  gap: 16px;
 }
 .ff-priority-frame .ff-choice {
-  min-height: 78px;
+  min-height: 64px;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  padding: 8px 16px;
   border-radius: 22px;
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
   font-size: var(--ff-type-option);
@@ -2648,11 +2648,33 @@
   margin: 0 auto;
 }
 .ff-tradeoffs-frame .ff-choice {
-  min-height: 58px;
+  min-height: 56px;
   align-items: center;
   border-radius: 18px;
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
   font-size: 17px;
+}
+.ff-tradeoff-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 760px;
+  margin: 0 auto 24px;
+}
+.ff-tradeoff-comparison > div {
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--ff-content) 55%, transparent);
+  border-radius: 16px;
+  color: var(--ff-content);
+}
+.ff-tradeoff-comparison strong {
+  display: block;
+  margin-bottom: 8px;
+  font: 800 14px/1.3 'Manrope', 'Segoe UI', sans-serif;
+}
+.ff-tradeoff-comparison p {
+  margin: 0;
+  font: 400 14px/1.5 'Manrope', 'Segoe UI', sans-serif;
 }
 .ff-draws-frame .ff-choice.is-selected {
   box-shadow:
@@ -3111,6 +3133,38 @@
   font-size: 16px;
   line-height: 1.55;
 }
+.ff-review-theme .ff-survey-footer .ff-footer-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+.ff-review-theme .ff-survey-footer .ff-footer-actions [data-slot='button'] {
+  width: 100%;
+}
+.ff-review-theme .ff-review-status {
+  margin: 0;
+  padding: 16px 24px 0;
+  color: var(--ff-environment) !important;
+  font: 600 14px/1.5 'Manrope', 'Segoe UI', sans-serif;
+  text-align: center;
+}
+.ff-review-theme .ff-review-status.has-unanswered {
+  color: var(--ff-error) !important;
+}
+.ff-review-theme .ff-review-details summary {
+  width: fit-content;
+  margin: 0 auto;
+  padding: 16px 24px;
+  color: var(--ff-environment) !important;
+  font: 700 14px/1.5 'Manrope', 'Segoe UI', sans-serif;
+  cursor: pointer;
+}
+.ff-review-theme .ff-review-details summary:focus-visible {
+  outline: 2px solid var(--ff-action);
+  outline-offset: -4px;
+}
+.ff-review-theme .ff-review-details[open] summary {
+  margin-bottom: 8px;
+}
 .ff-review-theme .ff-footer > div [data-slot='button'] {
   min-width: min(250px, 38vw);
   min-height: 52px;
@@ -3332,7 +3386,7 @@
   }
   .ff-about-theme .ff-about-section-grid {
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: 16px;
   }
   .ff-about-theme .ff-about-section {
     min-height: 125px;
@@ -3417,7 +3471,7 @@
     min-width: 0;
   }
   .ff-reciprocal-frame .ff-choice {
-    min-height: 92px;
+    min-height: 64px;
     border-radius: 24px;
   }
   .ff-tradeoffs-frame .ff-profiles {

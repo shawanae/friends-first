@@ -379,6 +379,8 @@ export const scenarios = [
       'Time together feels energizing and memorable.',
       'Communication is generally good, but not predictable.',
     ],
+    comparisonA: 'Steady communication and security; moderate attraction.',
+    comparisonB: 'Strong chemistry and energy; less predictability.',
     question:
       'If you could pursue only one of these relationships, who would you choose?',
   },
@@ -397,6 +399,8 @@ export const scenarios = [
       'Encourages you to reflect and grow.',
       'Building a life together would require more adjustment and discussion.',
     ],
+    comparisonA: 'Shared routines and familiarity.',
+    comparisonB: 'Different perspectives and growth; more adjustment.',
     question: 'Which relationship would you be more likely to pursue?',
   },
   {
@@ -413,6 +417,8 @@ export const scenarios = [
       'Pursues ambitious goals.',
       'Has less free time because of those commitments.',
     ],
+    comparisonA: 'More time together and a balanced rhythm.',
+    comparisonB: 'Ambitious goals and less available time.',
     question: 'Which relationship would you be more likely to pursue?',
   },
   {
@@ -429,6 +435,8 @@ export const scenarios = [
       'Frequently introduces possibilities beyond your current routines.',
       'Being with them feels inspiring, but sometimes pushes you outside your comfort zone.',
     ],
+    comparisonA: 'Acceptance and comfort; fewer new goals together.',
+    comparisonB: 'Inspiration and growth; more discomfort.',
     question: 'Which relationship would you be more likely to pursue?',
   },
   {
@@ -445,6 +453,8 @@ export const scenarios = [
       'Life together feels varied and full of discovery.',
       'Plans and routines are more likely to change unexpectedly.',
     ],
+    comparisonA: 'Familiar plans and a dependable routine.',
+    comparisonB: 'New experiences and spontaneous changes.',
     question: 'Which relationship would you be more likely to pursue?',
   },
   {
@@ -461,6 +471,8 @@ export const scenarios = [
       'Offers support while allowing substantial personal space.',
       'Would want less of your everyday life to revolve around the relationship.',
     ],
+    comparisonA: 'More shared time and daily life.',
+    comparisonB: 'More individual space and independence.',
     question: 'Which relationship would you be more likely to pursue?',
   },
 ] as const;

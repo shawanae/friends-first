@@ -73,6 +73,32 @@ assert.deepEqual(
   ['Does not use cannabis', 'Occasionally uses cannabis'],
 );
 
+const savedOutOfOrder = {
+  ...answers,
+  dateCannabis: ['Occasionally uses cannabis', 'Does not use cannabis'],
+  datePets: ['Cat owner', 'No pets', 'Reptile owner'],
+};
+assert.deepEqual(prepareSummaryAnswers(savedOutOfOrder).dateCannabis, [
+  'Does not use cannabis',
+  'Occasionally uses cannabis',
+]);
+assert.deepEqual(prepareSummaryAnswers(savedOutOfOrder).datePets, [
+  'No pets',
+  'Cat owner',
+  'Reptile owner',
+]);
+const orderedPdfRows = pdfSections(savedOutOfOrder)[2].rows;
+assert.equal(
+  orderedPdfRows.find((row) => row.label.includes('cannabis use habits'))
+    ?.value,
+  'Does not use cannabis, Occasionally uses cannabis',
+);
+assert.equal(
+  orderedPdfRows.find((row) => row.label.includes('pet ownership situations'))
+    ?.value,
+  'No pets, Cat owner, Reptile owner',
+);
+
 assert.equal(boundaryRelevant('ageRange', answers), true);
 assert.equal(boundaryRelevant('dateRace', answers), false);
 assert.equal(boundaryRelevant('dateChildren', answers), false);

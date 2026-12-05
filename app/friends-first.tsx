@@ -726,6 +726,19 @@ export default function FriendsFirst() {
               <p className="ff-scenario-question">
                 {scenarios[substep].question}
               </p>
+              <div
+                className="ff-tradeoff-comparison"
+                aria-label="Partner comparison"
+              >
+                <div>
+                  <strong>Partner A</strong>
+                  <p>{scenarios[substep].comparisonA}</p>
+                </div>
+                <div>
+                  <strong>Partner B</strong>
+                  <p>{scenarios[substep].comparisonB}</p>
+                </div>
+              </div>
               <TradeoffScale
                 value={answers[`scenario${substep}`]}
                 onChange={handleTradeoffSelection}
@@ -859,23 +872,25 @@ export default function FriendsFirst() {
 
           <footer className="ff-footer ff-survey-footer">
             <div className="ff-footer-actions">
-              <Button
-                className="ff-back-button"
-                variant="outline"
-                size="lg"
-                onClick={goBack}
-              >
-                {(step === 1 &&
-                  !aboutOverview &&
-                  currentSectionQuestion === 1) ||
-                (step === 3 &&
-                  !considerationIntro &&
-                  !considerationOverview &&
-                  !datingFollowUp &&
-                  currentSectionQuestion === 1)
-                  ? 'Back to sections'
-                  : 'Back'}
-              </Button>
+              {step < 8 && (
+                <Button
+                  className="ff-back-button"
+                  variant="outline"
+                  size="lg"
+                  onClick={goBack}
+                >
+                  {(step === 1 &&
+                    !aboutOverview &&
+                    currentSectionQuestion === 1) ||
+                  (step === 3 &&
+                    !considerationIntro &&
+                    !considerationOverview &&
+                    !datingFollowUp &&
+                    currentSectionQuestion === 1)
+                    ? 'Back to sections'
+                    : 'Back'}
+                </Button>
+              )}
               {step < 8 && canContinue ? (
                 <Button
                   className="ff-continue-button"
