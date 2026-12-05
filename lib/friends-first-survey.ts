@@ -1,4 +1,5 @@
 import { answerText, type Answers } from '@/lib/friends-first-answers';
+import { boundaryQuestions } from '@/lib/friends-first-boundaries';
 
 export type SurveyQuestionDefinition = {
   prompt: string;
@@ -193,11 +194,11 @@ const questionDefinitions = {
     reviewLabel: 'Three qualities most central to you',
   },
   flexFirm: {
-    prompt: 'Select any categories that are firm boundaries.',
+    prompt: 'Firm Boundaries',
     reviewLabel: 'Firm boundaries',
   },
   flexStrong: {
-    prompt: 'Select categories that are strong preferences.',
+    prompt: 'Strong Preferences',
     reviewLabel: 'Strong preferences',
   },
   flexibleAgeRange: {
@@ -506,7 +507,17 @@ export function questionDefinition(
     ? questionDefinitions[key as keyof typeof questionDefinitions]
     : undefined;
 
-  return definition ?? dynamicQuestionDefinition(key);
+  const boundary = boundaryQuestions.find((question) => question.key === key);
+
+  return (
+    definition ??
+    (boundary
+      ? {
+          prompt: boundary.prompt,
+          reviewLabel: `${boundary.label}: exceptions`,
+        }
+      : dynamicQuestionDefinition(key))
+  );
 }
 
 export function questionPrompt(key: string, fallback = key) {
@@ -603,39 +614,37 @@ export const surveyModules: SurveyModuleDefinition[] = [
     editSubstep: 0,
     reviewRows: rows(
       'ageRange',
+      'boundaryAge',
+      'flexibleAgeRange',
       'heightRange',
       'dateGender',
       'dateGenderOther',
       'dateRace',
+      'boundaryRace',
       'dateReligion',
+      'boundaryReligion',
       'datePolitics',
       'datePoliticsOther',
+      'boundaryPolitics',
       'dateEducation',
+      'boundaryEducation',
       'dateChildren',
       'partnerChildren',
       'dateAlcohol',
+      'boundaryAlcohol',
       'dateNicotine',
+      'boundaryNicotine',
       'dateCannabis',
+      'boundaryCannabis',
       'dateExercise',
+      'boundaryExercise',
       'datePets',
-    ),
-  },
-  {
-    id: 'flexibility',
-    step: 4,
-    title: 'Where Do You Draw the Line',
-    subtitle: 'Dating often involves balancing preferences with possibilities.',
-    editSubstep: 1,
-    reviewRows: rows(
-      'flexibilityFirmSummary',
-      'flexibilityStrongSummary',
-      'flexibilityFlexibleSummary',
-      'flexibleAgeRange',
+      'boundaryPets',
     ),
   },
   {
     id: 'partner-priorities',
-    step: 5,
+    step: 4,
     title: 'What Matters Most',
     subtitle:
       'Before compromises and trade-offs, what is your ideal partner like?',
@@ -644,7 +653,7 @@ export const surveyModules: SurveyModuleDefinition[] = [
   },
   {
     id: 'essentials',
-    step: 6,
+    step: 5,
     title: 'If You Could Keep…',
     subtitle: 'Which qualities are essential to you in a long-term partner?',
     editSubstep: 0,
@@ -652,7 +661,7 @@ export const surveyModules: SurveyModuleDefinition[] = [
   },
   {
     id: 'tradeoffs',
-    step: 7,
+    step: 6,
     title: 'Who Would You Choose',
     subtitle: 'Sometimes two good choices lead in different directions.',
     editSubstep: 0,
@@ -664,7 +673,7 @@ export const surveyModules: SurveyModuleDefinition[] = [
   },
   {
     id: 'appeal',
-    step: 8,
+    step: 7,
     title: 'What Draws People to You?',
     subtitle: 'Your unforgettable qualities',
     editSubstep: 0,
@@ -672,7 +681,7 @@ export const surveyModules: SurveyModuleDefinition[] = [
   },
   {
     id: 'review',
-    step: 9,
+    step: 8,
     title: 'Review & Complete',
     subtitle: 'Review your responses before completing the survey.',
     reviewRows: [],

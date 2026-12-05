@@ -1,3 +1,8 @@
+import {
+  boundaryQuestions,
+  boundaryRelevant,
+} from '@/lib/friends-first-boundaries';
+
 export type PdfSection = {
   title: string;
   rows: Array<{ label: string; value: string }>;
@@ -44,10 +49,14 @@ export function shouldIncludeFriendsFirstPdfResponse(
 
   if (key === 'flexibleAgeRange')
     return (
-      !includes(answers.flexFirm, 'Age') &&
+      (answers.boundaryAge === 'Maybe' || answers.boundaryAge === 'Yes') &&
       hasText(answers.flexMinAge) &&
       hasText(answers.flexMaxAge)
     );
+
+  const boundary = boundaryQuestions.find((question) => question.key === key);
+
+  if (boundary) return boundaryRelevant(boundary.screenId, answers);
 
   return true;
 }

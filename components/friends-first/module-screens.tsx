@@ -14,6 +14,16 @@ import {
   type AnswerValue,
 } from '@/lib/friends-first-answers';
 import {
+  boundaryAnswerSummary,
+  boundaryOptions,
+  boundaryQuestion,
+  type BoundaryQuestion,
+} from '@/lib/friends-first-boundaries';
+import {
+  orderSelectionsAsPresented,
+  titleCaseAnswerCard,
+} from '@/lib/friends-first-display';
+import {
   ANY_POLITICAL_OUTLOOK,
   considerationPoliticalOptions,
   considerationRaceOptions,
@@ -42,6 +52,64 @@ const validAge = (value: string) => {
 
   return Number.isInteger(age) && age >= 20 && age <= 100;
 };
+
+const considerationAnswerOptions = {
+  dateRace: considerationRaceOptions,
+  dateReligion: considerationReligionOptions,
+  datePolitics: considerationPoliticalOptions,
+  dateEducation: [...educationOptions, 'Any education level'],
+  dateAlcohol: [
+    'Does not drink alcohol',
+    'Occasionally drinks',
+    'Social drinker',
+    'Frequent drinker',
+    'Any alcohol-use habit',
+  ],
+  dateNicotine: [
+    'Does not use nicotine',
+    'Occasionally uses nicotine',
+    'Regularly uses nicotine',
+    'Vapes nicotine',
+    'Cigarette smoker',
+    'Cigar smoker',
+    'Any nicotine-use habit',
+  ],
+  dateCannabis: [
+    'Does not use cannabis',
+    'Occasionally uses cannabis',
+    'Regularly uses cannabis',
+    'Uses edibles',
+    'Smokes cannabis',
+    'Vapes cannabis',
+    'Any cannabis-use habit',
+  ],
+  dateExercise: [
+    'Rarely or never exercises',
+    'Exercises 1–2 times per week',
+    'Exercises 3–4 times per week',
+    'Exercises 5+ times per week',
+    'Competitive athlete',
+    'Any exercise habit',
+  ],
+  datePets: [
+    'No pets',
+    'Dog owner',
+    'Cat owner',
+    'Bird owner',
+    'Reptile owner',
+    'Other pets',
+    'Any pet ownership situation',
+  ],
+} satisfies Record<
+  Exclude<BoundaryQuestion['screenId'], 'ageRange'>,
+  readonly string[]
+>;
+
+function hasConsiderationAnswerOptions(
+  screenId: string,
+): screenId is keyof typeof considerationAnswerOptions {
+  return Object.hasOwn(considerationAnswerOptions, screenId);
+}
 
 export function AboutYouScreen({
   index,
@@ -339,61 +407,70 @@ export function ConsiderationScreen({
   const minAge = answerText(answers.minAge) || '';
   const maxAge = answerText(answers.maxAge) || '';
 
-  const invalidAgeRange =
-    (minAge !== '' && !validAge(minAge)) ||
-    (maxAge !== '' && !validAge(maxAge)) ||
-    (minAge !== '' &&
-      maxAge !== '' &&
-      validAge(minAge) &&
-      validAge(maxAge) &&
-      Number(maxAge) < Number(minAge));
+  const minimumAgeError =
+    minAge === ''
+      ? ''
+      : !Number.isInteger(Number(minAge))
+        ? 'Minimum age must be a whole number.'
+        : Number(minAge) < 20
+          ? 'Minimum age must at least be 20.'
+          : Number(minAge) > 100
+            ? 'Minimum age must be 100 or less.'
+            : '';
+
+  const maximumAgeError =
+    maxAge === ''
+      ? ''
+      : !Number.isInteger(Number(maxAge))
+        ? 'Maximum age must be a whole number.'
+        : Number(maxAge) > 100
+          ? 'Maximum age must be 100 or less.'
+          : Number(maxAge) < 20
+            ? 'Maximum age must be at least 20.'
+            : !minimumAgeError &&
+                minAge !== '' &&
+                Number(maxAge) < Number(minAge)
+              ? 'Maximum age must be at least the minimum age.'
+              : '';
 
   const screens = [
-    <Question
-      key="age-range"
-      title={questionPrompt('ageRange')}
-      description="Enter ages from 20 to 100. The maximum must be at least the minimum."
-      descriptionId="ff-age-range-guidance"
-    >
+    <Question key="age-range" title={questionPrompt('ageRange')}>
       <div className="ff-inline-fields">
         <label htmlFor="consideration-min-age">
-          <span>Minimum age</span>
+          <span>Minimum Age</span>
           <NumberInput
             id="consideration-min-age"
             type="number"
             min="20"
             max="100"
             value={minAge}
-            aria-invalid={invalidAgeRange}
-            aria-describedby={
-              invalidAgeRange
-                ? 'ff-age-range-guidance ff-age-range-error'
-                : 'ff-age-range-guidance'
-            }
+            aria-invalid={Boolean(minimumAgeError)}
+            aria-describedby={minimumAgeError ? 'ff-min-age-error' : undefined}
             onChange={(event) => setAnswer('minAge', event.target.value)}
           />
         </label>
         <label htmlFor="consideration-max-age">
-          <span>Maximum age</span>
+          <span>Maximum Age</span>
           <NumberInput
             id="consideration-max-age"
             type="number"
             min="20"
             max="100"
             value={maxAge}
-            aria-invalid={invalidAgeRange}
-            aria-describedby={
-              invalidAgeRange
-                ? 'ff-age-range-guidance ff-age-range-error'
-                : 'ff-age-range-guidance'
-            }
+            aria-invalid={Boolean(maximumAgeError)}
+            aria-describedby={maximumAgeError ? 'ff-max-age-error' : undefined}
             onChange={(event) => setAnswer('maxAge', event.target.value)}
           />
         </label>
       </div>
-      {invalidAgeRange && (
-        <p id="ff-age-range-error" className="ff-field-error" role="alert">
-          Enter ages from 20 to 100, with maximum at least minimum.
+      {minimumAgeError && (
+        <p id="ff-min-age-error" className="ff-field-error" role="alert">
+          {minimumAgeError}
+        </p>
+      )}
+      {maximumAgeError && (
+        <p id="ff-max-age-error" className="ff-field-error" role="alert">
+          {maximumAgeError}
         </p>
       )}
     </Question>,
@@ -410,7 +487,7 @@ export function ConsiderationScreen({
           <Question title={questionPrompt('heightRange')}>
             <div className="ff-range-pair ff-height-range">
               <div>
-                <strong>Minimum height</strong>
+                <strong>Minimum Height</strong>
                 <HeightFields
                   prefix="minHeight"
                   answers={answers}
@@ -419,7 +496,7 @@ export function ConsiderationScreen({
                 />
               </div>
               <div>
-                <strong>Maximum height</strong>
+                <strong>Maximum Height</strong>
                 <HeightFields
                   prefix="maxHeight"
                   answers={answers}
@@ -473,7 +550,7 @@ export function ConsiderationScreen({
       hint="Select all that apply."
     >
       <Choices
-        options={considerationRaceOptions}
+        options={considerationAnswerOptions.dateRace}
         value={answers.dateRace}
         onChange={(value) => setAnswer('dateRace', value)}
         multi
@@ -487,7 +564,7 @@ export function ConsiderationScreen({
       hint="Select all that apply."
     >
       <Choices
-        options={considerationReligionOptions}
+        options={considerationAnswerOptions.dateReligion}
         value={answers.dateReligion}
         onChange={(value) => setAnswer('dateReligion', value)}
         multi
@@ -501,7 +578,7 @@ export function ConsiderationScreen({
         hint="Select all that apply."
       >
         <Choices
-          options={considerationPoliticalOptions}
+          options={considerationAnswerOptions.datePolitics}
           value={answers.datePolitics}
           onChange={(value) => setAnswer('datePolitics', value)}
           multi
@@ -529,7 +606,7 @@ export function ConsiderationScreen({
       hint="Select all that apply."
     >
       <Choices
-        options={[...educationOptions, 'Any education level']}
+        options={considerationAnswerOptions.dateEducation}
         value={answers.dateEducation}
         onChange={(value) => setAnswer('dateEducation', value)}
         multi
@@ -557,13 +634,7 @@ export function ConsiderationScreen({
       hint="Select all that apply."
     >
       <Choices
-        options={[
-          'Does not drink alcohol',
-          'Occasionally drinks',
-          'Social drinker',
-          'Frequent drinker',
-          'Any alcohol-use habit',
-        ]}
+        options={considerationAnswerOptions.dateAlcohol}
         value={answers.dateAlcohol}
         onChange={(value) => setAnswer('dateAlcohol', value)}
         multi
@@ -577,15 +648,7 @@ export function ConsiderationScreen({
       hint="Select all that apply."
     >
       <Choices
-        options={[
-          'Does not use nicotine',
-          'Occasionally uses nicotine',
-          'Regularly uses nicotine',
-          'Vapes nicotine',
-          'Cigarette smoker',
-          'Cigar smoker',
-          'Any nicotine-use habit',
-        ]}
+        options={considerationAnswerOptions.dateNicotine}
         value={answers.dateNicotine}
         onChange={(value) => setAnswer('dateNicotine', value)}
         multi
@@ -599,15 +662,7 @@ export function ConsiderationScreen({
       hint="Select all that apply."
     >
       <Choices
-        options={[
-          'Does not use cannabis',
-          'Occasionally uses cannabis',
-          'Regularly uses cannabis',
-          'Uses edibles',
-          'Smokes cannabis',
-          'Vapes cannabis',
-          'Any cannabis-use habit',
-        ]}
+        options={considerationAnswerOptions.dateCannabis}
         value={answers.dateCannabis}
         onChange={(value) => setAnswer('dateCannabis', value)}
         multi
@@ -621,14 +676,7 @@ export function ConsiderationScreen({
       hint="Select all that apply."
     >
       <Choices
-        options={[
-          'Rarely or never exercises',
-          'Exercises 1–2 times per week',
-          'Exercises 3–4 times per week',
-          'Exercises 5+ times per week',
-          'Competitive athlete',
-          'Any exercise habit',
-        ]}
+        options={considerationAnswerOptions.dateExercise}
         value={answers.dateExercise}
         onChange={(value) => setAnswer('dateExercise', value)}
         multi
@@ -642,15 +690,7 @@ export function ConsiderationScreen({
       hint="Select all that apply."
     >
       <Choices
-        options={[
-          'No pets',
-          'Dog owner',
-          'Cat owner',
-          'Bird owner',
-          'Reptile owner',
-          'Other pets',
-          'Any pet ownership situation',
-        ]}
+        options={considerationAnswerOptions.datePets}
         value={answers.datePets}
         onChange={(value) => setAnswer('datePets', value)}
         multi
@@ -661,6 +701,172 @@ export function ConsiderationScreen({
   ];
 
   return screens[index];
+}
+
+export function ConsiderationFollowUpScreen({
+  screenId,
+  answers,
+  setAnswer,
+  showValidation,
+}: {
+  screenId: string;
+  answers: Answers;
+  setAnswer: (key: string, value: AnswerValue) => void;
+  showValidation: boolean;
+}) {
+  const question = boundaryQuestion(screenId);
+
+  if (!question) return null;
+
+  const summary =
+    screenId === 'ageRange'
+      ? boundaryAnswerSummary(screenId, answers)
+      : orderSelectionsAsPresented(
+          answerList(answers[question.answerKey]),
+          hasConsiderationAnswerOptions(screenId)
+            ? considerationAnswerOptions[screenId]
+            : [],
+        )
+          .map(titleCaseAnswerCard)
+          .join(', ');
+
+  const recapTitle =
+    {
+      ageRange: 'Preferred Age Range',
+      dateRace: 'Partner Race/Ethnicity',
+      dateReligion: 'Partner Religion/Worldview',
+      datePolitics: 'Partner Political Outlook',
+      dateEducation: 'Partner Education',
+      dateAlcohol: 'Partner Alcohol Use Habits',
+      dateNicotine: 'Partner Nicotine Use Habits',
+      dateCannabis: 'Cannabis Habits You’d Consider',
+      dateExercise: 'Partner Exercise Habits',
+      datePets: 'Partner Pet Situation',
+    }[screenId] ?? `Partner ${question.label}`;
+
+  const selected = answerText(answers[question.key]);
+
+  const selectedLabel = boundaryOptions.find(
+    (option) => option.value === selected,
+  )?.label;
+
+  const ageFollowUp = screenId === 'ageRange' && selected !== 'No';
+  const poolMin = Number(answers.minAge);
+  const poolMax = Number(answers.maxAge);
+  const widestMin = answerText(answers.flexMinAge);
+  const widestMax = answerText(answers.flexMaxAge);
+
+  const minimumAgeError =
+    widestMin === ''
+      ? ''
+      : !Number.isInteger(Number(widestMin))
+        ? 'Minimum Age must be a whole number.'
+        : Number(widestMin) < 20
+          ? 'Minimum Age must at least be 20.'
+          : Number(widestMin) > poolMin
+            ? `Minimum Age must be ${poolMin} or less to include your preferred range.`
+            : '';
+
+  const maximumAgeError =
+    widestMax === ''
+      ? ''
+      : !Number.isInteger(Number(widestMax))
+        ? 'Maximum Age must be a whole number.'
+        : Number(widestMax) > 100
+          ? 'Maximum Age must be 100 or less.'
+          : Number(widestMax) < poolMax
+            ? `Maximum Age must be at least ${poolMax} to include your preferred range.`
+            : !minimumAgeError &&
+                widestMin !== '' &&
+                Number(widestMax) < Number(widestMin)
+              ? 'Maximum Age must be at least the Minimum Age.'
+              : '';
+
+  return (
+    <div className="ff-pool-follow-up">
+      <div className="ff-pool-answer-recap">
+        <strong>{recapTitle}</strong>
+        <p>
+          <em>{summary}</em>
+        </p>
+      </div>
+      <Question title={question.prompt}>
+        <Choices
+          options={boundaryOptions.map((option) => option.label)}
+          value={selectedLabel}
+          onChange={(label) => {
+            const choice = boundaryOptions.find(
+              (option) => option.label === label,
+            );
+
+            if (choice) setAnswer(question.key, choice.value);
+          }}
+          singleColumn
+        />
+        {ageFollowUp && selected && (
+          <fieldset className="ff-pool-wide-age">
+            <legend>What is the widest age range you would consider?</legend>
+            <div className="ff-inline-fields">
+              <label htmlFor="pool-widest-min-age">
+                <span>Minimum Age</span>
+                <NumberInput
+                  id="pool-widest-min-age"
+                  min="20"
+                  max={poolMin}
+                  value={widestMin}
+                  aria-invalid={
+                    Boolean(minimumAgeError) || (showValidation && !widestMin)
+                  }
+                  aria-describedby={
+                    minimumAgeError ? 'ff-pool-min-age-error' : undefined
+                  }
+                  onChange={(event) =>
+                    setAnswer('flexMinAge', event.target.value)
+                  }
+                />
+              </label>
+              <label htmlFor="pool-widest-max-age">
+                <span>Maximum Age</span>
+                <NumberInput
+                  id="pool-widest-max-age"
+                  min={poolMax}
+                  max="100"
+                  value={widestMax}
+                  aria-invalid={
+                    Boolean(maximumAgeError) || (showValidation && !widestMax)
+                  }
+                  aria-describedby={
+                    maximumAgeError ? 'ff-pool-max-age-error' : undefined
+                  }
+                  onChange={(event) =>
+                    setAnswer('flexMaxAge', event.target.value)
+                  }
+                />
+              </label>
+            </div>
+            {minimumAgeError && (
+              <p
+                id="ff-pool-min-age-error"
+                className="ff-field-error"
+                role="alert"
+              >
+                {minimumAgeError}
+              </p>
+            )}
+            {maximumAgeError && (
+              <p
+                id="ff-pool-max-age-error"
+                className="ff-field-error"
+                role="alert"
+              >
+                {maximumAgeError}
+              </p>
+            )}
+          </fieldset>
+        )}
+      </Question>
+    </div>
+  );
 }
 
 export function StrengthsScreen({
@@ -703,15 +909,7 @@ export function StrengthsScreen({
               `Which feels more like you: ${dimension.first} or ${dimension.second}?`;
 
             return (
-              <Question
-                title={prompt}
-                description={
-                  frequencyPrompt
-                    ? 'Choose how often this describes you.'
-                    : 'Choose the response that fits you best.'
-                }
-                key={dimension.key}
-              >
+              <Question title={prompt} key={dimension.key}>
                 {!frequencyPrompt && (
                   <div className="ff-identity-profiles">
                     <article>

@@ -10,12 +10,8 @@ import {
 } from '@/lib/friends-first-answers';
 import {
   aboutScreenComplete,
-  aboutScreenDefinitions,
-  ageFlexibilityComplete,
-  considerationScreenComplete,
   considerationScreenDefinitions,
   firstIncompleteLocation,
-  flexibilityDetails,
   hasList,
   hasText,
   locationForModuleStep,
@@ -26,6 +22,10 @@ import {
   strengthScreenComplete,
   surveyLocationView,
 } from '@/lib/friends-first-flow';
+import {
+  boundaryComplete,
+  boundaryQuestions,
+} from '@/lib/friends-first-boundaries';
 import type { SurveyLocation } from '@/lib/friends-first-navigation';
 import {
   blankAnswers,
@@ -34,27 +34,6 @@ import {
   STORAGE_KEY,
 } from '@/lib/friends-first-storage';
 import { reviewSurveyModules } from '@/lib/friends-first-survey';
-
-const datingPoolKeys = new Set([
-  'minAge',
-  'maxAge',
-  'dateChildren',
-  'partnerChildren',
-  'heightPreference',
-  'minHeightFeet',
-  'minHeightInches',
-  'maxHeightFeet',
-  'maxHeightInches',
-  'dateRace',
-  'dateReligion',
-  'datePolitics',
-  'dateEducation',
-  'dateAlcohol',
-  'dateNicotine',
-  'dateCannabis',
-  'dateExercise',
-  'datePets',
-]);
 
 const focusCurrentQuestion = () =>
   requestAnimationFrame(() => {
@@ -89,11 +68,13 @@ export function useFriendsFirstSurvey() {
   useLayoutEffect(() => {
     const focusTarget = pendingFocus.current;
     pendingFocus.current = null;
+
     if (!focusTarget) return;
 
     window.scrollTo({ top: 0, behavior: 'instant' });
 
     if (focusTarget === 'question') focusCurrentQuestion();
+
     if (focusTarget === 'screen')
       document.querySelector<HTMLElement>('main')?.focus({
         preventScroll: true,
@@ -202,24 +183,21 @@ export function useFriendsFirstSurvey() {
       if (key === 'heightPreference' && value === 'Yes')
         clear('heightNoPreference');
 
-      if (datingPoolKeys.has(key))
-        clear('flexFirm', 'flexStrong', 'flexMinAge', 'flexMaxAge');
+      const boundary = boundaryQuestions.find(
+        (question) =>
+          question.answerKey === key ||
+          (question.screenId === 'ageRange' &&
+            (key === 'minAge' || key === 'maxAge')),
+      );
 
-      if (key === 'flexFirm') {
-        if (answerList(value).includes('Age'))
-          clear('flexMinAge', 'flexMaxAge');
+      if (boundary) {
+        clear(boundary.key);
 
-        const firm = answerList(value).filter(
-          (item) => item !== 'None of these',
-        );
-
-        const strong = answerList(next.flexStrong).filter(
-          (item) => item === 'None of these' || !firm.includes(item),
-        );
-
-        if (strong.length > 0) next.flexStrong = strong;
-        else clear('flexStrong');
+        if (boundary.screenId === 'ageRange') clear('flexMinAge', 'flexMaxAge');
       }
+
+      if (key === 'boundaryAge' && value === 'No')
+        clear('flexMinAge', 'flexMaxAge');
 
       if (key === 'keep5') {
         const keep3 = answerList(next.keep3).filter((item) =>
@@ -248,6 +226,7 @@ export function useFriendsFirstSurvey() {
       aboutOverview,
       considerationIntro,
       considerationOverview,
+      datingFollowUp,
       allocationIntro,
       tradeoffsIntro,
     } = view;
@@ -267,29 +246,18 @@ export function useFriendsFirstSurvey() {
 
       return considerationOverview
         ? moduleComplete(3, answers)
-        : considerationScreenComplete(substep, answers);
+        : datingFollowUp
+          ? boundaryComplete(
+              considerationScreenDefinitions[substep]?.id,
+              answers,
+            )
+          : (considerationScreenDefinitions[substep]?.isComplete(answers) ??
+            false);
     }
 
-    if (step === 4) {
-      const constrained = flexibilityDetails(answers).filter(
-        (item) => !item.isUnrestricted,
-      );
+    if (step === 4) return allocationIntro || moduleComplete(4, answers);
 
-      if (substep === 1)
-        return constrained.length === 0 || hasList(answers.flexFirm);
-
-      if (substep === 2)
-        return (
-          (constrained.length === 0 || hasList(answers.flexStrong)) &&
-          ageFlexibilityComplete(answers)
-        );
-
-      return true;
-    }
-
-    if (step === 5) return allocationIntro || moduleComplete(5, answers);
-
-    if (step === 6) {
+    if (step === 5) {
       if (substep === 0)
         return (
           hasList(answers.keep5, 5) && answerList(answers.keep5).length === 5
@@ -306,10 +274,10 @@ export function useFriendsFirstSurvey() {
       );
     }
 
-    if (step === 7)
+    if (step === 6)
       return tradeoffsIntro || hasText(answers[`scenario${substep}`]);
 
-    if (step === 8) return moduleComplete(step, answers);
+    if (step === 7) return moduleComplete(step, answers);
 
     return true;
   }, [answers, view]);
@@ -336,14 +304,14 @@ export function useFriendsFirstSurvey() {
       return;
     }
 
-    navigateTo(nextSurveyLocation(location));
+    navigateTo(nextSurveyLocation(location, answers));
   };
 
   const handleTradeoffSelection = (value: string) => {
     setAnswer(`scenario${view.substep}`, value);
   };
 
-  const goBack = () => navigateTo(previousSurveyLocation(location));
+  const goBack = () => navigateTo(previousSurveyLocation(location, answers));
 
   const editReviewSection = (sectionIndex: number) => {
     const destination = reviewSurveyModules[sectionIndex];

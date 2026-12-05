@@ -87,8 +87,8 @@ export function PriorityAlignment({
         <summary>How this percentage is calculated</summary>
         <p>{alignmentMethod}</p>
         <p>
-          Identity, scenarios, flexibility, and other modules do not contribute
-          to this percentage. No pass or fail threshold is applied.
+          Identity, Dating Pool answers, scenarios, and other modules do not
+          contribute to this percentage. No pass or fail threshold is applied.
         </p>
         <p>
           Question version: {result.questionVersion || 'Unrecorded'}.

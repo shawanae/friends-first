@@ -24,6 +24,10 @@ import {
   scenarios,
 } from '@/lib/friends-first-survey';
 import { ALIGNMENT_QUESTION_VERSION } from '@/lib/friends-first-alignment';
+import {
+  boundaryQuestions,
+  boundaryRelevant,
+} from '@/lib/friends-first-boundaries';
 
 const STORAGE_PREFIX = 'friends-first-responses-v';
 const STORAGE_VERSION = 2;
@@ -32,6 +36,7 @@ export const STORAGE_KEY = `${STORAGE_PREFIX}${STORAGE_VERSION}`;
 const SCENARIO_SET_VERSION = 'comfort-growth-v3';
 const IDENTITY_MODULE_VERSION = 'contextual-tendencies-v3';
 const FLEXIBILITY_VERSION = 'separate-children-and-age-v2';
+const BOUNDARY_VERSION = 'dating-pool-follow-ups-v1';
 const LEGACY_AMERICAN_INDIAN_VALUE = `${AMERICAN_INDIAN_LABEL} (${AMERICAN_INDIAN_DESCRIPTION.slice(0, -1)})`;
 
 export const blankAnswers = {
@@ -41,6 +46,7 @@ export const blankAnswers = {
   scenarioSetVersion: SCENARIO_SET_VERSION,
   identityModuleVersion: IDENTITY_MODULE_VERSION,
   flexibilityVersion: FLEXIBILITY_VERSION,
+  boundaryVersion: BOUNDARY_VERSION,
 } satisfies Answers;
 
 const hasText = (value: AnswerValue | undefined) =>
@@ -77,6 +83,47 @@ export function migrateSavedAnswers(saved: Answers) {
     delete migrated.flexMinAge;
     delete migrated.flexMaxAge;
     migrated.flexibilityVersion = FLEXIBILITY_VERSION;
+  }
+
+  if (migrated.dateChildren === 'Depends') {
+    for (const key of ['flexFirm', 'flexStrong']) {
+      if (!Array.isArray(migrated[key])) continue;
+
+      const remaining = answerList(migrated[key]).filter(
+        (category) => category !== 'Existing children',
+      );
+
+      if (remaining.length > 0) migrated[key] = remaining;
+      else delete migrated[key];
+    }
+  }
+
+  if (migrated.boundaryVersion !== BOUNDARY_VERSION) {
+    const legacyCategory = {
+      ageRange: 'Age',
+      dateRace: 'Race/Ethnicity',
+      dateReligion: 'Religion/Worldview',
+      datePolitics: 'Politics',
+      dateEducation: 'Education',
+      dateAlcohol: 'Alcohol',
+      dateNicotine: 'Nicotine',
+      dateCannabis: 'Cannabis',
+      dateExercise: 'Exercise',
+      datePets: 'Pets',
+    } satisfies Record<string, string>;
+
+    for (const question of boundaryQuestions) {
+      if (!boundaryRelevant(question.screenId, migrated)) continue;
+
+      const category = legacyCategory[question.screenId];
+
+      if (answerList(migrated.flexFirm).includes(category))
+        migrated[question.key] = 'No';
+      else if (answerList(migrated.flexStrong).includes(category))
+        migrated[question.key] = 'Maybe';
+    }
+
+    migrated.boundaryVersion = BOUNDARY_VERSION;
   }
 
   if (Array.isArray(migrated.chooseMe))
@@ -155,7 +202,12 @@ export function migrateSavedAnswers(saved: Answers) {
 
     for (let index = 0; index < scenarios.length; index += 1) {
       // Only Scenario 4 changes from v2. Earlier v1 retains Scenario 3 only.
-      if (migrated.scenarioSetVersion === 'relationship-tradeoffs-v2' && index !== 3) continue;
+      if (
+        migrated.scenarioSetVersion === 'relationship-tradeoffs-v2' &&
+        index !== 3
+      )
+        continue;
+
       if (isPreviousSet && index === 2) continue;
       delete migrated[`scenario${index}`];
     }

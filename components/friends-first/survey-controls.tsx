@@ -19,7 +19,10 @@ import {
   type AnswerValue,
   type Points,
 } from '@/lib/friends-first-answers';
-import { titleCaseAnswerCard } from '@/lib/friends-first-display';
+import {
+  orderSelectionsAsPresented,
+  titleCaseAnswerCard,
+} from '@/lib/friends-first-display';
 import {
   AMERICAN_INDIAN_DESCRIPTION,
   AMERICAN_INDIAN_LABEL,
@@ -228,7 +231,10 @@ export function Choices({
                   onCheckedChange={() => {
                     if (active)
                       return onChange(
-                        selected.filter((item) => item !== option),
+                        orderSelectionsAsPresented(
+                          selected.filter((item) => item !== option),
+                          options,
+                        ),
                       );
 
                     if (exclusive && option === exclusive)
@@ -239,7 +245,12 @@ export function Choices({
                       : selected;
 
                     if (max && withoutExclusive.length >= max) return;
-                    onChange([...withoutExclusive, option]);
+                    onChange(
+                      orderSelectionsAsPresented(
+                        [...withoutExclusive, option],
+                        options,
+                      ),
+                    );
                   }}
                 />
                 <OptionLabel option={option} />

@@ -6,6 +6,7 @@ import {
   type Answers,
   type AnswerValue,
 } from '@/lib/friends-first-answers';
+import { boundaryComplete } from '@/lib/friends-first-boundaries';
 import {
   ANY_POLITICAL_OUTLOOK,
   religionOptions,
@@ -97,6 +98,10 @@ export function flexibilityDetails(answers: Answers) {
         ? value.includes(unrestricted)
         : value === unrestricted);
 
+    const isAutoFlexible =
+      isUnrestricted ||
+      (category === 'Existing children' && value === 'Depends');
+
     let response =
       category === 'Height' ? heightRangeText(answers) : valueText(value);
 
@@ -117,8 +122,18 @@ export function flexibilityDetails(answers: Answers) {
     )
       response = `${response} (${answerText(answers.datePoliticsOther)})`;
 
-    return { category, response, isUnrestricted };
+    return { category, response, isUnrestricted, isAutoFlexible };
   });
+}
+
+export function existingChildrenClassificationComplete(answers: Answers) {
+  if (answers.dateChildren !== 'Yes' && answers.dateChildren !== 'No')
+    return true;
+
+  return (
+    answerList(answers.flexFirm).includes('Existing children') ||
+    answerList(answers.flexStrong).includes('Existing children')
+  );
 }
 
 export function flexibilitySummary(answers: Answers) {
@@ -132,13 +147,16 @@ export function flexibilitySummary(answers: Answers) {
 
   return flexibilityDetails(answers).map((item) => ({
     ...item,
-    classification: item.isUnrestricted
+    classification: item.isAutoFlexible
       ? 'Flexible'
       : firm.includes(item.category)
         ? 'Firm'
         : strong.includes(item.category)
           ? 'Strong'
-          : 'Flexible',
+          : item.category === 'Existing children' &&
+              (answers.dateChildren === 'Yes' || answers.dateChildren === 'No')
+            ? 'Needs attention'
+            : 'Flexible',
   }));
 }
 
@@ -386,7 +404,13 @@ export function aboutScreenComplete(index: number, answers: Answers) {
 }
 
 export function considerationScreenComplete(index: number, answers: Answers) {
-  return considerationScreenDefinitions[index]?.isComplete(answers) ?? false;
+  const screen = considerationScreenDefinitions[index];
+
+  return Boolean(
+    screen &&
+    screen.isComplete(answers) &&
+    boundaryComplete(screen.id, answers),
+  );
 }
 
 export function strengthScreenComplete(
@@ -429,39 +453,24 @@ export function ageFlexibilityComplete(answers: Answers) {
   );
 }
 
-function flexibilityComplete(answers: Answers) {
-  const constrained = flexibilityDetails(answers).filter(
-    (item) => !item.isUnrestricted,
-  );
-
-  if (constrained.length === 0) return true;
-
-  return (
-    hasList(answers.flexFirm) &&
-    hasList(answers.flexStrong) &&
-    ageFlexibilityComplete(answers)
-  );
-}
-
 const moduleCompletionRules = {
   1: (answers) =>
     aboutScreenDefinitions.every((screen) => screen.isComplete(answers)),
   2: (answers) =>
     strengthScreenComplete(1, answers) && strengthScreenComplete(2, answers),
   3: (answers) =>
-    considerationScreenDefinitions.every((screen) =>
-      screen.isComplete(answers),
+    considerationScreenDefinitions.every((_, index) =>
+      considerationScreenComplete(index, answers),
     ),
-  4: flexibilityComplete,
-  5: (answers) => pointsTotal(answers.partnerPoints) === 100,
-  6: (answers) =>
+  4: (answers) => pointsTotal(answers.partnerPoints) === 100,
+  5: (answers) =>
     answerList(answers.keep5).length === 5 &&
     answerList(answers.keep3).length === 3 &&
     hasText(answers.keep1) &&
     answerList(answers.keep3).includes(answerText(answers.keep1)),
-  7: (answers) =>
+  6: (answers) =>
     scenarios.every((_, index) => hasText(answers[`scenario${index}`])),
-  8: (answers) => answerList(answers.chooseMe).length === 3,
+  7: (answers) => answerList(answers.chooseMe).length === 3,
 } satisfies Record<number, (answers: Answers) => boolean>;
 
 export function moduleComplete(module: number, answers: Answers) {
@@ -485,10 +494,6 @@ export function surveyProgress(answers: Answers) {
     ? answers.chooseMe.length
     : 0;
 
-  const hasConstrainedPreferences = flexibilityDetails(answers).some(
-    (item) => !item.isUnrestricted,
-  );
-
   const moduleFractions = {
     1:
       aboutScreenDefinitions.filter((screen) => screen.isComplete(answers))
@@ -497,17 +502,11 @@ export function surveyProgress(answers: Answers) {
       (identityPairsComplete + Number(strengthScreenComplete(2, answers))) /
       (identityDimensions.length + 1),
     3:
-      considerationScreenDefinitions.filter((screen) =>
-        screen.isComplete(answers),
+      considerationScreenDefinitions.filter((_, index) =>
+        considerationScreenComplete(index, answers),
       ).length / considerationScreenDefinitions.length,
-    4: hasConstrainedPreferences
-      ? (Number(hasList(answers.flexFirm)) +
-          Number(hasList(answers.flexStrong)) +
-          Number(ageFlexibilityComplete(answers))) /
-        3
-      : Number(moduleComplete(4, answers)),
-    5: Math.min(1, pointsTotal(answers.partnerPoints) / 100),
-    6:
+    4: Math.min(1, pointsTotal(answers.partnerPoints) / 100),
+    5:
       (Math.min(1, keep5Count / 5) +
         Math.min(1, keep3Count / 3) +
         Number(
@@ -516,10 +515,10 @@ export function surveyProgress(answers: Answers) {
             answers.keep3.includes(answerText(answers.keep1)),
         )) /
       3,
-    7:
+    6:
       scenarios.filter((_, index) => hasText(answers[`scenario${index}`]))
         .length / scenarios.length,
-    8: Math.min(1, chooseMeCount / 3),
+    7: Math.min(1, chooseMeCount / 3),
   } satisfies Record<number, number>;
 
   const progressFractions = surveyModuleSteps.map((step) => {

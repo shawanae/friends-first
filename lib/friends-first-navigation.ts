@@ -1,4 +1,8 @@
 import type { Answers } from '@/lib/friends-first-answers';
+import {
+  boundaryRelevant,
+  boundaryComplete,
+} from '@/lib/friends-first-boundaries';
 
 export type SurveyScreenDefinition = {
   id: string;
@@ -20,7 +24,7 @@ export type SurveyLocation =
   | { kind: 'dating-intro' }
   | { kind: 'dating-overview' }
   | { kind: 'dating-question'; screenId: string }
-  | { kind: 'flexibility'; screen: 'intro' | 'firm' | 'strong' | 'summary' }
+  | { kind: 'dating-follow-up'; screenId: string }
   | { kind: 'allocation'; screen: 'intro' | 'points' }
   | { kind: 'essentials'; screen: 'keep5' | 'keep3' | 'keep1' }
   | { kind: 'tradeoffs-intro' }
@@ -47,7 +51,6 @@ type NavigationDependencies = {
 };
 
 const selfScreens = ['intro', 'comparisons', 'defining'] as const;
-const flexibilityScreens = ['intro', 'firm', 'strong', 'summary'] as const;
 const essentialScreens = ['keep5', 'keep3', 'keep1'] as const;
 
 export function createSurveyNavigation({
@@ -122,7 +125,10 @@ export function createSurveyNavigation({
     return questionLocation(location.kind, definitions, previousIndex);
   };
 
-  const nextSurveyLocation = (location: SurveyLocation): SurveyLocation => {
+  const nextSurveyLocation = (
+    location: SurveyLocation,
+    answers: Answers = {},
+  ): SurveyLocation => {
     switch (location.kind) {
       case 'home':
         return { kind: 'privacy' };
@@ -155,20 +161,22 @@ export function createSurveyNavigation({
       case 'dating-intro':
         return { kind: 'dating-overview' };
       case 'dating-overview':
-        return { kind: 'flexibility', screen: 'intro' };
+        return { kind: 'allocation', screen: 'intro' };
       case 'dating-question':
+        if (boundaryRelevant(location.screenId, answers))
+          return { kind: 'dating-follow-up', screenId: location.screenId };
+
         return nextQuestionOrOverview(
           location,
           considerationScreenDefinitions,
           { kind: 'dating-overview' },
         );
-      case 'flexibility': {
-        const index = flexibilityScreens.indexOf(location.screen);
-
-        return index < flexibilityScreens.length - 1
-          ? { kind: 'flexibility', screen: flexibilityScreens[index + 1] }
-          : { kind: 'allocation', screen: 'intro' };
-      }
+      case 'dating-follow-up':
+        return nextQuestionOrOverview(
+          { kind: 'dating-question', screenId: location.screenId },
+          considerationScreenDefinitions,
+          { kind: 'dating-overview' },
+        );
 
       case 'allocation':
         return location.screen === 'intro'
@@ -197,7 +205,10 @@ export function createSurveyNavigation({
     }
   };
 
-  const previousSurveyLocation = (location: SurveyLocation): SurveyLocation => {
+  const previousSurveyLocation = (
+    location: SurveyLocation,
+    answers: Answers = {},
+  ): SurveyLocation => {
     switch (location.kind) {
       case 'home':
         return location;
@@ -235,24 +246,26 @@ export function createSurveyNavigation({
         return { kind: 'self', screen: 'defining' };
       case 'dating-overview':
         return { kind: 'dating-intro' };
-      case 'dating-question':
-        return previousQuestionOrOverview(
+      case 'dating-question': {
+        const previous = previousQuestionOrOverview(
           location,
           considerationScreenDefinitions,
           { kind: 'dating-overview' },
         );
-      case 'flexibility': {
-        const index = flexibilityScreens.indexOf(location.screen);
 
-        return index > 0
-          ? { kind: 'flexibility', screen: flexibilityScreens[index - 1] }
-          : { kind: 'dating-overview' };
+        return previous.kind === 'dating-question' &&
+          boundaryRelevant(previous.screenId, answers)
+          ? { kind: 'dating-follow-up', screenId: previous.screenId }
+          : previous;
       }
+
+      case 'dating-follow-up':
+        return { kind: 'dating-question', screenId: location.screenId };
 
       case 'allocation':
         return location.screen === 'points'
           ? { kind: 'allocation', screen: 'intro' }
-          : { kind: 'flexibility', screen: 'summary' };
+          : { kind: 'dating-overview' };
       case 'essentials': {
         const index = essentialScreens.indexOf(location.screen);
 
@@ -286,6 +299,7 @@ export function createSurveyNavigation({
       aboutOverview: false,
       considerationIntro: false,
       considerationOverview: false,
+      datingFollowUp: false,
       allocationIntro: false,
       tradeoffsIntro: false,
       completed: false,
@@ -332,36 +346,40 @@ export function createSurveyNavigation({
             screenIndex(considerationScreenDefinitions, location.screenId),
           ),
         };
-      case 'flexibility':
+      case 'dating-follow-up':
         return {
           ...base,
-          step: 4,
-          substep: flexibilityScreens.indexOf(location.screen),
+          step: 3,
+          datingFollowUp: true,
+          substep: Math.max(
+            0,
+            screenIndex(considerationScreenDefinitions, location.screenId),
+          ),
         };
       case 'allocation':
         return {
           ...base,
-          step: 5,
+          step: 4,
           allocationIntro: location.screen === 'intro',
         };
       case 'essentials':
         return {
           ...base,
-          step: 6,
+          step: 5,
           substep: essentialScreens.indexOf(location.screen),
         };
       case 'tradeoffs-intro':
-        return { ...base, step: 7, tradeoffsIntro: true };
+        return { ...base, step: 6, tradeoffsIntro: true };
       case 'tradeoff':
-        return { ...base, step: 7, substep: location.challenge };
+        return { ...base, step: 6, substep: location.challenge };
       case 'appeal':
-        return { ...base, step: 8 };
+        return { ...base, step: 7 };
       case 'review':
-        return { ...base, step: 9 };
+        return { ...base, step: 8 };
       case 'complete':
-        return { ...base, step: 9, completed: true };
+        return { ...base, step: 8, completed: true };
       case 'alignment':
-        return { ...base, step: 9, alignment: true };
+        return { ...base, step: 8, alignment: true };
     }
   };
 
@@ -385,25 +403,20 @@ export function createSurveyNavigation({
           substep,
         );
       case 4:
-        return {
-          kind: 'flexibility',
-          screen: flexibilityScreens[Math.min(3, Math.max(0, substep))],
-        };
-      case 5:
         return { kind: 'allocation', screen: 'points' };
-      case 6:
+      case 5:
         return {
           kind: 'essentials',
           screen: essentialScreens[Math.min(2, Math.max(0, substep))],
         };
-      case 7:
+      case 6:
         return {
           kind: 'tradeoff',
           challenge: Math.min(scenariosLength - 1, Math.max(0, substep)),
         };
-      case 8:
+      case 7:
         return { kind: 'appeal' };
-      case 9:
+      case 8:
         return { kind: 'review' };
       default:
         return { kind: 'privacy' };
@@ -442,8 +455,14 @@ export function createSurveyNavigation({
 
     if (incompleteModule === 3) {
       const index = considerationScreenDefinitions.findIndex(
-        (screen) => !screen.isComplete(answers),
+        (screen) =>
+          !screen.isComplete(answers) || !boundaryComplete(screen.id, answers),
       );
+
+      const screen = considerationScreenDefinitions[index];
+
+      if (screen?.isComplete(answers) && !boundaryComplete(screen.id, answers))
+        return { kind: 'dating-follow-up', screenId: screen.id };
 
       return questionLocation(
         'dating-question',
@@ -452,15 +471,9 @@ export function createSurveyNavigation({
       );
     }
 
-    if (incompleteModule === 4)
-      return {
-        kind: 'flexibility',
-        screen: hasList(answers.flexFirm) ? 'strong' : 'firm',
-      };
+    if (incompleteModule === 4) return { kind: 'allocation', screen: 'points' };
 
-    if (incompleteModule === 5) return { kind: 'allocation', screen: 'points' };
-
-    if (incompleteModule === 6)
+    if (incompleteModule === 5)
       return {
         kind: 'essentials',
         screen: !hasList(answers.keep5, 5)
@@ -470,7 +483,7 @@ export function createSurveyNavigation({
             : 'keep1',
       };
 
-    if (incompleteModule === 7) {
+    if (incompleteModule === 6) {
       let challenge = 0;
 
       while (
@@ -544,18 +557,12 @@ export function createSurveyNavigation({
     if (target === 'tradeoffs-intro') return { kind: 'tradeoffs-intro' };
 
     if (target.startsWith('challenge-'))
-      return locationForModuleStep(7, Number(target.replace('challenge-', '')));
+      return locationForModuleStep(6, Number(target.replace('challenge-', '')));
 
     if (target.startsWith('essentials-'))
       return locationForModuleStep(
-        6,
+        5,
         Number(target.replace('essentials-', '')),
-      );
-
-    if (target.startsWith('flexibility-'))
-      return locationForModuleStep(
-        4,
-        Number(target.replace('flexibility-', '')),
       );
 
     if (target.startsWith('module-'))

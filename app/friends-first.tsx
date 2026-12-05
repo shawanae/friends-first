@@ -4,29 +4,24 @@ import { Check, FileDown, HeartHandshake, Trash2, Waves } from 'lucide-react';
 import {
   Allocator,
   Choices,
-  NumberInput,
   Question,
   TradeoffScale,
 } from '@/components/friends-first/survey-controls';
 import {
   AboutYouScreen,
+  ConsiderationFollowUpScreen,
   ConsiderationScreen,
   StrengthsScreen,
 } from '@/components/friends-first/module-screens';
 import {
-  FlexibilityChoices,
-  FlexibilitySummary,
   FriendsFirstLogo,
   ReviewSummary,
 } from '@/components/friends-first/survey-support';
 import { useFriendsFirstSurvey } from '@/hooks/use-friends-first-survey';
 import { buildFriendsFirstPdf } from '@/lib/friends-first-pdf';
 import { pdfSections } from '@/lib/friends-first-review';
-import {
-  answerList,
-  answerPoints,
-  answerText,
-} from '@/lib/friends-first-answers';
+import { answerList, answerPoints } from '@/lib/friends-first-answers';
+import { boundaryComplete } from '@/lib/friends-first-boundaries';
 import {
   aboutScreenComplete,
   aboutScreenDefinitions,
@@ -36,10 +31,8 @@ import {
   considerationScreenDefinitions,
   considerationScreens,
   considerationSections,
-  flexibilityDetails,
   hasText,
   moduleComplete,
-  needsAgeFlexibility,
   questionLocation,
   surveyProgress,
 } from '@/lib/friends-first-flow';
@@ -74,6 +67,7 @@ export default function FriendsFirst() {
     completed,
     considerationIntro,
     considerationOverview,
+    datingFollowUp,
     editingFromReview,
     editReviewSection,
     goBack,
@@ -164,27 +158,21 @@ export default function FriendsFirst() {
         <option value="pool-family-pets">
           {surveyModule(3)?.title}: Family &amp; Pets
         </option>
-        <option value="flexibility-0">
+        <option value="allocation-intro">
           {surveyModule(4)?.title}: Introduction
         </option>
-        <option value="flexibility-1">{surveyModule(4)?.title}: Firm</option>
-        <option value="flexibility-2">{surveyModule(4)?.title}: Strong</option>
-        <option value="flexibility-3">{surveyModule(4)?.title}: Summary</option>
-        <option value="allocation-intro">
-          {surveyModule(5)?.title}: Introduction
-        </option>
-        <option value="module-5">{surveyModule(5)?.title}: Allocation</option>
-        <option value="essentials-0">{surveyModule(6)?.title}: Round 1</option>
-        <option value="essentials-1">{surveyModule(6)?.title}: Round 2</option>
-        <option value="essentials-2">{surveyModule(6)?.title}: Round 3</option>
-        <option value="tradeoffs-intro">{surveyModule(7)?.title}: Intro</option>
+        <option value="module-4">{surveyModule(4)?.title}: Allocation</option>
+        <option value="essentials-0">{surveyModule(5)?.title}: Round 1</option>
+        <option value="essentials-1">{surveyModule(5)?.title}: Round 2</option>
+        <option value="essentials-2">{surveyModule(5)?.title}: Round 3</option>
+        <option value="tradeoffs-intro">{surveyModule(6)?.title}: Intro</option>
         {scenarios.map((_, index) => (
           <option key={index} value={`challenge-${index}`}>
-            {surveyModule(7)?.title}: Challenge {index + 1}
+            {surveyModule(6)?.title}: Challenge {index + 1}
           </option>
         ))}
+        <option value="module-7">{surveyModule(7)?.title}</option>
         <option value="module-8">{surveyModule(8)?.title}</option>
-        <option value="module-9">{surveyModule(9)?.title}</option>
         <option value="complete">Reflection complete</option>
         <option value="alignment">{alignmentTitle}</option>
       </select>
@@ -248,20 +236,6 @@ export default function FriendsFirst() {
     };
   });
 
-  const flexibilityItems = flexibilityDetails(answers);
-
-  const constrainedFlexibility = flexibilityItems.filter(
-    (item) => !item.isUnrestricted,
-  );
-
-  const firmFlexibility = (answerList(answers.flexFirm) || []).filter(
-    (item) => item !== 'None of these',
-  );
-
-  const strongFlexibilityOptions = constrainedFlexibility.filter(
-    (item) => !firmFlexibility.includes(item.category),
-  );
-
   const overallProgress = surveyProgress(answers);
 
   const completedProgressSteps = [
@@ -274,9 +248,8 @@ export default function FriendsFirst() {
 
   const moduleIntroVisible =
     (step === 2 && substep === 0) ||
-    (step === 4 && substep === 0) ||
-    (step === 5 && allocationIntro) ||
-    (step === 7 && tradeoffsIntro);
+    (step === 4 && allocationIntro) ||
+    (step === 6 && tradeoffsIntro);
 
   const currentModule = surveyModule(step);
 
@@ -387,7 +360,7 @@ export default function FriendsFirst() {
 
   return (
     <main
-      className={`ff-shell ${step === 0 ? 'ff-privacy-theme' : step >= 1 && step <= 9 ? 'ff-about-theme' : ''} ${step === 2 ? 'ff-self-view-theme' : ''} ${step === 3 ? 'ff-consideration-theme' : ''} ${step >= 2 && step <= 9 ? 'ff-strengths-theme' : ''} ${step === 9 ? 'ff-review-theme' : ''}`}
+      className={`ff-shell ${step === 0 ? 'ff-privacy-theme' : step >= 1 && step <= 8 ? 'ff-about-theme' : ''} ${step === 2 ? 'ff-self-view-theme' : ''} ${step === 3 ? 'ff-consideration-theme' : ''} ${step >= 2 && step <= 8 ? 'ff-strengths-theme' : ''} ${step === 8 ? 'ff-review-theme' : ''}`}
       tabIndex={-1}
     >
       {previewNavigation}
@@ -569,6 +542,10 @@ export default function FriendsFirst() {
                   consider. Choose the responses that best reflect your
                   realistic dating pool.
                 </p>
+                <p>
+                  After some answers, you’ll be asked whether you would consider
+                  someone outside your selection.
+                </p>
               </header>
               <Waves className="ff-pool-mark" aria-hidden="true" />
             </section>
@@ -582,8 +559,8 @@ export default function FriendsFirst() {
               <header className="ff-about-heading ff-consideration-heading">
                 <h2>{currentModule?.title}</h2>
                 <p className="ff-section-subheading">
-                  A preference is not the same as a dealbreaker. Choose a
-                  section. You can complete them in any order.
+                  Choose a section. You can complete them in any order. Some
+                  answers have a short follow-up about exceptions.
                 </p>
               </header>
               <div className="ff-about-frame ff-consideration-frame ff-pool-frame ff-selection-box">
@@ -601,12 +578,23 @@ export default function FriendsFirst() {
                                 !considerationScreenComplete(index, answers),
                             );
 
+                            const target = firstIncomplete ?? screens[0];
+
+                            const screen =
+                              considerationScreenDefinitions[target];
+
                             navigateTo(
-                              questionLocation(
-                                'dating-question',
-                                considerationScreenDefinitions,
-                                firstIncomplete ?? screens[0],
-                              ),
+                              screen?.isComplete(answers) &&
+                                !boundaryComplete(screen.id, answers)
+                                ? {
+                                    kind: 'dating-follow-up',
+                                    screenId: screen.id,
+                                  }
+                                : questionLocation(
+                                    'dating-question',
+                                    considerationScreenDefinitions,
+                                    target,
+                                  ),
                             );
                           }}
                         >
@@ -632,115 +620,24 @@ export default function FriendsFirst() {
             <div
               className={`ff-active-screen ${showValidation ? 'has-error' : ''}`}
             >
-              <ConsiderationScreen
-                index={substep}
-                answers={answers}
-                setAnswer={setAnswer}
-              />
+              {datingFollowUp ? (
+                <ConsiderationFollowUpScreen
+                  screenId={considerationScreenDefinitions[substep].id}
+                  answers={answers}
+                  setAnswer={setAnswer}
+                  showValidation={showValidation}
+                />
+              ) : (
+                <ConsiderationScreen
+                  index={substep}
+                  answers={answers}
+                  setAnswer={setAnswer}
+                />
+              )}
             </div>
           )}
 
-          {step === 4 && (
-            <section
-              className={`ff-strengths-frame ff-flexibility-frame ${substep === 0 ? 'ff-module-intro' : ''}`}
-            >
-              {substep === 0 && (
-                <div className="ff-flexibility-intro">
-                  <h2>{currentModule?.title}</h2>
-                  <p>
-                    Most people have preferences, but not all preferences are
-                    equally important. Some are firm boundaries. Others are
-                    strong preferences. And some are areas where flexibility
-                    comes more naturally. Where do you draw the line?
-                  </p>
-                  <p>
-                    For each category, consider whether you would date someone
-                    outside the preferences you selected in Your Dating Pool.
-                    Your answers appear beneath each category. Existing children
-                    and wanting children in the future are separate categories.
-                  </p>
-                  <dl>
-                    <div>
-                      <dt>Firm</dt>
-                      <dd>
-                        I am unlikely or unwilling to compromise on these.
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Strong</dt>
-                      <dd>These matter to me, but exceptions are possible.</dd>
-                    </div>
-                    <div>
-                      <dt>Flexible</dt>
-                      <dd>
-                        I would be willing to overlook these if someone strongly
-                        matched what I wanted elsewhere.
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-              )}
-              {substep === 1 && (
-                <Question
-                  title={questionPrompt('flexFirm')}
-                  description="Select categories where you are unlikely or unwilling to consider someone outside your displayed Dating Pool preferences. Classify existing children and wanting children in the future separately."
-                >
-                  <FlexibilityChoices
-                    options={constrainedFlexibility}
-                    value={answers.flexFirm}
-                    onChange={(value) => setAnswer('flexFirm', value)}
-                  />
-                </Question>
-              )}
-              {substep === 2 && (
-                <Question
-                  title={questionPrompt('flexStrong')}
-                  description="Select categories where exceptions to your displayed Dating Pool preferences are possible. Anything left will be classified as Flexible. Classify existing children and wanting children in the future separately."
-                >
-                  <FlexibilityChoices
-                    options={strongFlexibilityOptions}
-                    value={answers.flexStrong}
-                    onChange={(value) => setAnswer('flexStrong', value)}
-                  />
-                </Question>
-              )}
-              {substep === 2 && needsAgeFlexibility(answers) && (
-                <Question
-                  title={questionPrompt('flexibleAgeRange')}
-                  description={`Your Dating Pool range is ${answerText(answers.minAge) || '—'} to ${answerText(answers.maxAge) || '—'}. Enter a minimum and maximum that include that range. Ages must be between 20 and 100.`}
-                >
-                  <div className="ff-inline-fields">
-                    <label htmlFor="flex-min-age">
-                      <span>Minimum age</span>
-                      <NumberInput
-                        id="flex-min-age"
-                        min="20"
-                        max={answerText(answers.minAge) || '100'}
-                        value={answerText(answers.flexMinAge)}
-                        onChange={(event) =>
-                          setAnswer('flexMinAge', event.target.value)
-                        }
-                      />
-                    </label>
-                    <label htmlFor="flex-max-age">
-                      <span>Maximum age</span>
-                      <NumberInput
-                        id="flex-max-age"
-                        min={answerText(answers.maxAge) || '20'}
-                        max="100"
-                        value={answerText(answers.flexMaxAge)}
-                        onChange={(event) =>
-                          setAnswer('flexMaxAge', event.target.value)
-                        }
-                      />
-                    </label>
-                  </div>
-                </Question>
-              )}
-              {substep === 3 && <FlexibilitySummary answers={answers} />}
-            </section>
-          )}
-          {step === 5 && allocationIntro && (
+          {step === 4 && allocationIntro && (
             <section className="ff-strengths-frame ff-allocation-intro ff-module-intro">
               <div className="ff-allocation-intro-copy">
                 <h2>{currentModule?.title}</h2>
@@ -761,7 +658,7 @@ export default function FriendsFirst() {
               </div>
             </section>
           )}
-          {step === 5 && !allocationIntro && (
+          {step === 4 && !allocationIntro && (
             <section className="ff-strengths-frame">
               <Allocator
                 items={partnerTraits}
@@ -772,7 +669,7 @@ export default function FriendsFirst() {
               />
             </section>
           )}
-          {step === 7 && tradeoffsIntro && (
+          {step === 6 && tradeoffsIntro && (
             <section className="ff-strengths-frame ff-tradeoffs-intro ff-module-intro">
               <div className="ff-tradeoffs-copy">
                 <h2>{currentModule?.title}</h2>
@@ -801,7 +698,7 @@ export default function FriendsFirst() {
               </div>
             </section>
           )}
-          {step === 7 && !tradeoffsIntro && (
+          {step === 6 && !tradeoffsIntro && (
             <section
               className={`ff-strengths-frame ff-tradeoffs-frame ff-active-screen ${showValidation ? 'has-error' : ''}`}
             >
@@ -835,7 +732,7 @@ export default function FriendsFirst() {
               />
             </section>
           )}
-          {step === 6 && (
+          {step === 5 && (
             <section
               className={`ff-strengths-frame ff-priority-frame ff-priority-round-${substep + 1} ff-active-screen`}
             >
@@ -858,7 +755,6 @@ export default function FriendsFirst() {
                 >
                   <Choices
                     options={essentialTraits}
-                    showDefinitions
                     value={answers.keep5}
                     onChange={(value) => setAnswer('keep5', value)}
                     multi
@@ -885,7 +781,6 @@ export default function FriendsFirst() {
                     options={essentialTraits.filter((trait) =>
                       (answerList(answers.keep5) || []).includes(trait),
                     )}
-                    showDefinitions
                     value={answers.keep3}
                     onChange={(value) => setAnswer('keep3', value)}
                     multi
@@ -914,7 +809,6 @@ export default function FriendsFirst() {
                     options={essentialTraits.filter((trait) =>
                       (answerList(answers.keep3) || []).includes(trait),
                     )}
-                    showDefinitions
                     value={answers.keep1}
                     onChange={(value) => setAnswer('keep1', value)}
                     cards
@@ -923,7 +817,7 @@ export default function FriendsFirst() {
               )}
             </section>
           )}
-          {step === 8 && (
+          {step === 7 && (
             <section className="ff-strengths-frame ff-reciprocal-frame ff-draws-frame">
               <fieldset
                 className={`ff-question ${showValidation ? 'has-error' : ''}`}
@@ -948,7 +842,7 @@ export default function FriendsFirst() {
               </fieldset>
             </section>
           )}
-          {step === 9 && (
+          {step === 8 && (
             <section className="ff-strengths-frame ff-review-wrap">
               <div className="ff-review-toolbar">
                 <p>
@@ -977,11 +871,12 @@ export default function FriendsFirst() {
                 (step === 3 &&
                   !considerationIntro &&
                   !considerationOverview &&
+                  !datingFollowUp &&
                   currentSectionQuestion === 1)
                   ? 'Back to sections'
                   : 'Back'}
               </Button>
-              {step < 9 && canContinue ? (
+              {step < 8 && canContinue ? (
                 <Button
                   className="ff-continue-button"
                   size="lg"
@@ -989,12 +884,12 @@ export default function FriendsFirst() {
                 >
                   Continue
                 </Button>
-              ) : step === 9 ? (
+              ) : step === 8 ? (
                 <Button size="lg" onClick={completeSurvey}>
                   Complete survey
                 </Button>
               ) : null}
-              {editingFromReview && step < 9 && (
+              {editingFromReview && step < 8 && (
                 <Button
                   className="ff-return-review-button"
                   variant="outline"

@@ -39,3 +39,13 @@ export function titleCaseAnswerCard(label: string) {
     return word[0].toLocaleUpperCase() + word.slice(1);
   });
 }
+
+export function orderSelectionsAsPresented(
+  selected: readonly string[],
+  options: readonly string[],
+) {
+  return [
+    ...options.filter((option) => selected.includes(option)),
+    ...selected.filter((value) => !options.includes(value)),
+  ];
+}

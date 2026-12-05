@@ -13,6 +13,7 @@
     "start": "wrangler dev --config dist/server/wrangler.json",
     "lint": "oxlint",
     "test:alignment": "node scripts/test-priority-alignment.mjs",
+    "test:flexibility": "node scripts/test-flexibility.mjs",
     "format": "oxfmt"
   },
   "dependencies": {

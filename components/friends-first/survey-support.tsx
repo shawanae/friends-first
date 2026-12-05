@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { type Answers, type AnswerValue } from '@/lib/friends-first-answers';
@@ -100,13 +101,28 @@ export function FlexibilityChoices({
   options,
   value,
   onChange,
+  ageFollowUp,
+  ageRangeAnswered = false,
+  requiredOption,
+  requiredAnswer,
+  revealAgeFollowUp = false,
 }: {
   options: ReturnType<typeof flexibilityDetails>;
   value?: AnswerValue;
   onChange: (value: string[]) => void;
+  ageFollowUp?: ReactNode;
+  ageRangeAnswered?: boolean;
+  requiredOption?: string;
+  requiredAnswer?: string;
+  revealAgeFollowUp?: boolean;
 }) {
+  const [ageRangeOpen, setAgeRangeOpen] = useState(ageRangeAnswered);
   const selected = Array.isArray(value) ? value : [];
-  const choices = ['None of these', ...options.map((item) => item.category)];
+
+  const choices = [
+    ...(requiredOption ? [] : ['None of these']),
+    ...options.map((item) => item.category),
+  ];
 
   const context = new Map<string, string>(
     options.map((item) => [item.category, item.response]),
@@ -116,84 +132,229 @@ export function FlexibilityChoices({
     <div className="ff-choice-grid ff-single-column ff-selection-cards ff-flexibility-choices">
       {choices.map((option) => {
         const active = selected.includes(option);
-        const noneSelected = selected.includes('None of these');
+
+        const noneSelected =
+          choices.includes('None of these') &&
+          selected.includes('None of these');
+
         const disabled = noneSelected && option !== 'None of these';
+        const fullAnswer = context.get(option);
+        const hasLongAnswer = fullAnswer && fullAnswer.length > 90;
 
         return (
-          <label
-            className={`ff-choice ${active ? 'is-selected' : ''} ${disabled ? 'is-disabled' : ''}`}
+          <div
+            className={`ff-flexibility-choice ${active ? 'is-selected' : ''}`}
             key={option}
           >
-            <Checkbox
-              checked={active}
-              disabled={disabled}
-              onCheckedChange={() => {
-                if (active)
-                  return onChange(selected.filter((item) => item !== option));
+            <label
+              className={`ff-choice ${active ? 'is-selected' : ''} ${disabled ? 'is-disabled' : ''}`}
+            >
+              <Checkbox
+                checked={active}
+                disabled={disabled}
+                onCheckedChange={() => {
+                  if (active)
+                    return onChange(selected.filter((item) => item !== option));
 
-                if (option === 'None of these') return onChange([option]);
-                onChange([
-                  ...selected.filter((item) => item !== 'None of these'),
-                  option,
-                ]);
-              }}
-            />
-            <span className="ff-flexibility-option-copy">
-              <strong>{titleCaseAnswerCard(option)}</strong>
-              {active && (
-                <span className="ff-flexibility-selected">
-                  <Check aria-hidden="true" /> Selected
-                </span>
-              )}
-              {option === 'None of these' && active && (
-                <small>Select again to change your answer.</small>
-              )}
-              {context.has(option) && <small>{context.get(option)}</small>}
-            </span>
-          </label>
+                  if (option === 'None of these') return onChange([option]);
+
+                  if (option === 'Age' && ageFollowUp) setAgeRangeOpen(true);
+
+                  onChange([
+                    ...selected.filter((item) => item !== 'None of these'),
+                    option,
+                  ]);
+                }}
+              />
+              <span className="ff-flexibility-option-copy">
+                <strong>{titleCaseAnswerCard(option)}</strong>
+                {active && (
+                  <span className="ff-flexibility-selected">
+                    <Check aria-hidden="true" /> Selected
+                  </span>
+                )}
+                {option === requiredOption && !active && (
+                  <small className="ff-flexibility-required">
+                    Select this category to continue. You answered{' '}
+                    {requiredAnswer} in Your Dating Pool.
+                  </small>
+                )}
+                {option === 'None of these' && active && (
+                  <small>Select again to change your answer.</small>
+                )}
+                {fullAnswer && (
+                  <small
+                    className={
+                      hasLongAnswer ? 'ff-flexibility-preview' : undefined
+                    }
+                  >
+                    {fullAnswer}
+                  </small>
+                )}
+              </span>
+            </label>
+            {hasLongAnswer && (
+              <details className="ff-flexibility-full-answer">
+                <summary>View full {option.toLowerCase()} answer</summary>
+                <p>{fullAnswer}</p>
+              </details>
+            )}
+            {option === 'Age' && ageFollowUp && (
+              <div className="ff-flexibility-age-entry">
+                {revealAgeFollowUp ||
+                ageRangeOpen ||
+                ageRangeAnswered ||
+                selected.includes('Age') ? (
+                  ageFollowUp
+                ) : (
+                  <button
+                    className="ff-flexibility-age-open"
+                    type="button"
+                    onClick={() => setAgeRangeOpen(true)}
+                  >
+                    Set widest age range <span>(required)</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         );
       })}
     </div>
   );
 }
 
-export function FlexibilitySummary({ answers }: { answers: Answers }) {
+export function FlexibilitySummary({
+  answers,
+  onEditFirm,
+  onEditStrong,
+}: {
+  answers: Answers;
+  onEditFirm: () => void;
+  onEditStrong: () => void;
+}) {
   const summary = flexibilitySummary(answers);
+
+  const classifications = [
+    {
+      label: 'Firm',
+      description: 'Unlikely or unwilling to compromise',
+      onEdit: onEditFirm,
+    },
+    {
+      label: 'Strong',
+      description: 'Important, with room for exceptions',
+      onEdit: onEditStrong,
+    },
+    {
+      label: 'Flexible',
+      description: 'Not selected as Firm or Strong',
+      onEdit: undefined,
+    },
+  ] as const;
 
   return (
     <div className="ff-flexibility-summary">
-      {(['Firm', 'Strong', 'Flexible'] as const).map((classification) => (
-        <section key={classification}>
-          <h3>{classification}</h3>
-          <p className="ff-flex-definition">
-            {classification === 'Firm'
-              ? 'I am unlikely or unwilling to compromise on these.'
-              : classification === 'Strong'
-                ? 'These matter to me, but exceptions are possible.'
-                : 'I would be willing to overlook these if someone strongly matched what I wanted elsewhere.'}
-          </p>
-          <div className="ff-flexibility-summary-list">
-            {summary
-              .filter((item) => item.classification === classification)
-              .map((item) => (
-                <article key={item.category}>
-                  <strong>{item.category}</strong>
-                  <span>{item.response}</span>
-                  {item.category === 'Age' &&
-                    answers.flexMinAge &&
-                    answers.flexMaxAge &&
-                    item.classification !== 'Firm' && (
-                      <small>
-                        Widest range considered: {valueText(answers.flexMinAge)}{' '}
-                        to {valueText(answers.flexMaxAge)} years
-                      </small>
-                    )}
-                  {item.isUnrestricted && <small>No preference selected</small>}
-                </article>
-              ))}
-          </div>
-        </section>
-      ))}
+      <header className="ff-flexibility-summary-heading">
+        <span>Review your boundaries</span>
+        <h3>How you classified your preferences</h3>
+        <p>
+          Firm and Strong show your selections. Other categories appear under
+          Flexible when eligible. If you answered Depends about dating someone
+          with existing children, that category is Flexible.
+        </p>
+      </header>
+      {summary.some((item) => item.classification === 'Needs attention') && (
+        <p className="ff-flexibility-summary-alert">
+          Classify Existing Children as Firm or Strong before continuing.
+          <button type="button" onClick={onEditStrong}>
+            Change strong
+          </button>
+        </p>
+      )}
+      {classifications.map((classification) => {
+        const items = summary.filter(
+          (item) => item.classification === classification.label,
+        );
+
+        const includesAge = items.some((item) => item.category === 'Age');
+
+        const includesChildren = items.some(
+          (item) => item.category === 'Existing children',
+        );
+
+        return (
+          <section
+            className="ff-flexibility-summary-group"
+            key={classification.label}
+          >
+            <div className="ff-flexibility-summary-group-heading">
+              <div>
+                <h4>{classification.label}</h4>
+                <p>{classification.description}</p>
+              </div>
+              {classification.onEdit && (
+                <button type="button" onClick={classification.onEdit}>
+                  Change {classification.label.toLowerCase()}
+                </button>
+              )}
+            </div>
+            {items.length ? (
+              <ul className="ff-flexibility-summary-categories">
+                {items.map((item) => (
+                  <li key={item.category}>{item.category}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="ff-flexibility-summary-empty">None selected</p>
+            )}
+            {(includesAge || includesChildren) && (
+              <dl className="ff-flexibility-summary-key-facts">
+                {includesAge && (
+                  <div>
+                    <dt>Dating Pool age range</dt>
+                    <dd>
+                      {valueText(answers.minAge)} to {valueText(answers.maxAge)}{' '}
+                      years
+                    </dd>
+                  </div>
+                )}
+                {includesAge &&
+                  classification.label !== 'Firm' &&
+                  answers.flexMinAge &&
+                  answers.flexMaxAge && (
+                    <div>
+                      <dt>Widest age range considered</dt>
+                      <dd>
+                        {valueText(answers.flexMinAge)} to{' '}
+                        {valueText(answers.flexMaxAge)} years
+                      </dd>
+                    </div>
+                  )}
+                {includesChildren && (
+                  <div>
+                    <dt>Would date someone with children</dt>
+                    <dd>{valueText(answers.dateChildren)}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+            {items.length > 0 && (
+              <details className="ff-flexibility-summary-details">
+                <summary>View your Dating Pool answers</summary>
+                <dl>
+                  {items.map((item) => (
+                    <div key={item.category}>
+                      <dt>{item.category}</dt>
+                      <dd>{item.response}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }

@@ -1,10 +1,9 @@
 import { isText, type Answers } from '@/lib/friends-first-answers';
+import { heightRangeText, valueText } from '@/lib/friends-first-flow';
 import {
-  flexibilitySummary,
-  heightRangeText,
-  needsAgeFlexibility,
-  valueText,
-} from '@/lib/friends-first-flow';
+  boundaryQuestions,
+  boundaryReviewValue,
+} from '@/lib/friends-first-boundaries';
 import {
   shouldIncludeFriendsFirstPdfResponse,
   type PdfSection,
@@ -41,23 +40,13 @@ export function prepareSummaryAnswers(answers: Answers) {
   prepared.heightRange = heightRangeText(answers);
 
   if (
-    needsAgeFlexibility(answers) &&
+    answers.boundaryAge !== 'No' &&
     (answers.flexMinAge || answers.flexMaxAge)
   )
     prepared.flexibleAgeRange = `${scalar('flexMinAge', '—')} to ${scalar('flexMaxAge', '—')}`;
-  const flexibility = flexibilitySummary(answers);
 
-  for (const classification of ['Firm', 'Strong', 'Flexible']) {
-    const rows = flexibility
-      .filter((item) => item.classification === classification)
-      .map(
-        (item) =>
-          `${item.category}: ${item.response}${item.isUnrestricted ? ' (No preference selected)' : ''}`,
-      );
-
-    prepared[`flexibility${classification}Summary`] =
-      rows.length > 0 ? rows.join(' · ') : 'None';
-  }
+  for (const question of boundaryQuestions)
+    prepared[question.key] = boundaryReviewValue(question.screenId, answers);
 
   return prepared;
 }
