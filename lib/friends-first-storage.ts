@@ -21,6 +21,9 @@ import {
 import {
   AMERICAN_INDIAN_DESCRIPTION,
   AMERICAN_INDIAN_LABEL,
+  identityAnswerKey,
+  identityDimensions,
+  identityFrequencyPrompt,
   scenarios,
 } from '@/lib/friends-first-survey';
 import { ALIGNMENT_QUESTION_VERSION } from '@/lib/friends-first-alignment';
@@ -175,6 +178,16 @@ export function migrateSavedAnswers(saved: Answers) {
     }
 
     migrated.identityModuleVersion = IDENTITY_MODULE_VERSION;
+  }
+
+  for (const dimension of identityDimensions) {
+    const key = identityAnswerKey(dimension);
+
+    if (
+      !identityFrequencyPrompt(dimension) &&
+      migrated[key] === 'It depends on the situation'
+    )
+      delete migrated[key];
   }
 
   if (!hasText(migrated.heightPreference)) {

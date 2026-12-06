@@ -250,15 +250,6 @@ const questionDefinitions = {
 
 export const identityDimensions = [
   {
-    key: 'consistency-adaptability',
-    first: 'Consistent',
-    second: 'Adaptable',
-    firstDescription:
-      'I tend to prefer consistency, predictability, and dependable routines.',
-    secondDescription:
-      'I tend to adjust readily and comfortably when circumstances change.',
-  },
-  {
     key: 'independence-collaboration',
     first: 'Independent',
     second: 'Collaborative',
@@ -307,6 +298,15 @@ export const identityDimensions = [
       'I tend to focus on goals, improvement, and forward momentum.',
   },
   {
+    key: 'consistency-adaptability',
+    first: 'Consistent',
+    second: 'Adaptable',
+    firstDescription:
+      'I tend to prefer consistency, predictability, and dependable routines.',
+    secondDescription:
+      'I tend to adjust readily and comfortably when circumstances change.',
+  },
+  {
     key: 'familiarity-exploration',
     first: 'Familiarity-oriented',
     second: 'Exploratory',
@@ -350,7 +350,6 @@ export function identityResponseOptions(dimension: IdentityDimension) {
     `Mostly ${dimension.second}`,
     `Definitely ${dimension.second}`,
     'Neither describes me',
-    'It depends on the situation',
   ];
 }
 
@@ -608,7 +607,7 @@ export const surveyModules: SurveyModuleDefinition[] = [
     id: 'self-view',
     step: 2,
     title: 'How You See Yourself',
-    subtitle: 'Focus on who you are now, not who you want to become.',
+    subtitle: 'Your everyday tendencies and defining qualities.',
     editSubstep: 1,
     reviewRows: [
       ...identityDimensions.map((dimension) => {

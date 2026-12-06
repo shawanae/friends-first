@@ -830,11 +830,9 @@ export function StrengthsScreen({
       <section className="ff-strengths-frame ff-self-intro ff-module-intro">
         <header className="ff-about-heading ff-consideration-heading">
           <h2>{surveyModule(2)?.title}</h2>
-          <p>People often express their strengths in different ways.</p>
           <p>
-            The next questions explore both how you tend to move through the
-            world and the qualities that feel most central to who you are.
-            Choose the responses that feel most familiar.
+            Think about how you usually act and which qualities feel most
+            central to you.
           </p>
         </header>
       </section>
@@ -848,21 +846,23 @@ export function StrengthsScreen({
           .map((dimension) => {
             const answerKey = identityAnswerKey(dimension);
             const frequencyPrompt = identityFrequencyPrompt(dimension);
+            const firstLabel = titleCaseAnswerCard(dimension.first);
+            const secondLabel = titleCaseAnswerCard(dimension.second);
 
             const prompt =
               frequencyPrompt ??
-              `Which feels more like you: ${dimension.first} or ${dimension.second}?`;
+              `Which quality defines you more: ${dimension.first.toLocaleLowerCase()} or ${dimension.second.toLocaleLowerCase()}?`;
 
             return (
               <Question title={prompt} key={dimension.key}>
                 {!frequencyPrompt && (
                   <div className="ff-identity-profiles">
                     <article>
-                      <h3>{dimension.first}</h3>
+                      <h3>{firstLabel}</h3>
                       <p>{dimension.firstDescription}</p>
                     </article>
                     <article>
-                      <h3>{dimension.second}</h3>
+                      <h3>{secondLabel}</h3>
                       <p>{dimension.secondDescription}</p>
                     </article>
                   </div>
@@ -883,7 +883,6 @@ export function StrengthsScreen({
     <Question
       title={questionPrompt('definingQualities')}
       description={questionDescription('definingQualities')}
-      hint={`${(answerList(answers.definingQualities) || []).length} of 3 selected`}
     >
       <div className="ff-defining-quality-options">
         <Choices

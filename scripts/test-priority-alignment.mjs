@@ -71,6 +71,30 @@ try {
   const { identityDimensions, identityAnswerKey, identityResponseOptions } =
     await import(await moduleUrl('lib/friends-first-survey.ts'));
 
+  const paired = identityDimensions.find(
+    (dimension) => dimension.key === 'independence-collaboration',
+  );
+
+  assert.ok(paired);
+  assert.equal(
+    identityResponseOptions(paired).includes('It depends on the situation'),
+    false,
+  );
+
+  const migratedIdentity = migrateSavedAnswers({
+    ...blankAnswers,
+    [identityAnswerKey(paired)]: 'It depends on the situation',
+    [identityAnswerKey(identityDimensions[1])]: identityResponseOptions(
+      identityDimensions[1],
+    )[0],
+  });
+
+  assert.equal(migratedIdentity[identityAnswerKey(paired)], undefined);
+  assert.equal(
+    migratedIdentity[identityAnswerKey(identityDimensions[1])],
+    identityResponseOptions(identityDimensions[1])[0],
+  );
+
   const { strengthScreenComplete, hasList, hasText } = await import(
     await moduleUrl('lib/friends-first-flow.ts')
   );
