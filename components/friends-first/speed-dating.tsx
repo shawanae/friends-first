@@ -218,7 +218,9 @@ export function SpeedDating({
           {stage === 'consider'
             ? 'Which people would you be open to getting to know?'
             : stage === 'meet'
-              ? 'Whom would you want to meet?'
+              ? considered?.length === 1
+                ? 'Would you want to meet them?'
+                : 'Which of these people would you want to meet?'
               : 'What ruled this person out for you?'}
         </legend>
         <h3>
@@ -226,8 +228,8 @@ export function SpeedDating({
             ? 'Which people would you be open to getting to know?'
             : stage === 'meet'
               ? considered?.length === 1
-                ? `Would you want to meet Partner ${considered[0]}?`
-                : 'Of these people, whom would you most want to meet?'
+                ? 'Would you want to meet them?'
+                : 'Which of these people would you want to meet?'
               : 'What ruled this person out for you?'}
         </h3>
         {stage === 'consider' && (

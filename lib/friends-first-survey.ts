@@ -680,7 +680,7 @@ export const surveyModules: SurveyModuleDefinition[] = [
     id: 'speed-dating',
     step: 6,
     title: 'Speed Dating',
-    subtitle: 'Who would you be open to getting to know?',
+    subtitle: 'Choose who you’d get to know or meet, and reflect on why.',
     editSubstep: 0,
     reviewRows: [
       ...Array.from({ length: 16 }, (_, index) => ({
