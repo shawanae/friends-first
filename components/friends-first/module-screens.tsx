@@ -44,6 +44,27 @@ import {
   surveyModule,
 } from '@/lib/friends-first-survey';
 
+function EmphasizedCount({
+  text,
+  word,
+}: {
+  text?: string;
+  word: 'five' | 'three';
+}) {
+  if (!text) return null;
+  const index = text.indexOf(word);
+
+  if (index < 0) return <>{text}</>;
+
+  return (
+    <>
+      {text.slice(0, index)}
+      <strong>{word}</strong>
+      {text.slice(index + word.length)}
+    </>
+  );
+}
+
 const validAge = (value: string) => {
   const age = Number(value);
 
@@ -71,6 +92,7 @@ export function AboutYouScreen({
   const screens = [
     <Question key="age" title={questionPrompt('age')}>
       <NumberInput
+        className="ff-age-input"
         type="number"
         min="20"
         max="100"
@@ -178,6 +200,7 @@ export function AboutYouScreen({
     >
       <Choices
         options={politicalOptions}
+        sentenceCase
         value={answers.politics}
         onChange={(value) => setAnswer('politics', value)}
         singleColumn
@@ -267,17 +290,20 @@ export function AboutYouScreen({
     <Question
       key="life-values"
       title={questionPrompt('lifeValues')}
-      description={questionDescription('lifeValues')}
-      hint={`${(answerList(answers.lifeValues) || []).length} of 5 selected`}
+      description={
+        <EmphasizedCount text={questionDescription('lifeValues')} word="five" />
+      }
     >
-      <Choices
-        options={lifeValues}
-        value={answers.lifeValues}
-        onChange={(value) => setAnswer('lifeValues', value)}
-        multi
-        max={5}
-        twoColumn
-      />
+      <div className="ff-life-value-options">
+        <Choices
+          options={lifeValues}
+          value={answers.lifeValues}
+          onChange={(value) => setAnswer('lifeValues', value)}
+          multi
+          max={5}
+          twoColumn
+        />
+      </div>
     </Question>,
     <Question key="children" title={questionPrompt('children')}>
       <Choices
@@ -489,6 +515,13 @@ export function ConsiderationScreen({
         </div>
       )}
     </div>,
+    <Question key="date-gender-align" title={questionPrompt('dateGenderAlign')}>
+      <Choices
+        options={['Yes', 'No', 'It depends']}
+        value={answers.dateGenderAlign}
+        onChange={(value) => setAnswer('dateGenderAlign', value)}
+      />
+    </Question>,
     <Question
       key="date-race"
       title={questionPrompt('dateRace')}
@@ -882,7 +915,12 @@ export function StrengthsScreen({
   return (
     <Question
       title={questionPrompt('definingQualities')}
-      description={questionDescription('definingQualities')}
+      description={
+        <EmphasizedCount
+          text={questionDescription('definingQualities')}
+          word="three"
+        />
+      }
     >
       <div className="ff-defining-quality-options">
         <Choices

@@ -4,8 +4,8 @@ import { Check, FileDown, HeartHandshake, Trash2, Waves } from 'lucide-react';
 import {
   Allocator,
   Choices,
+  InstructionRow,
   Question,
-  TradeoffScale,
 } from '@/components/friends-first/survey-controls';
 import {
   AboutYouScreen,
@@ -34,7 +34,6 @@ import {
   hasText,
   moduleComplete,
   questionLocation,
-  surveyProgress,
 } from '@/lib/friends-first-flow';
 import {
   drawTraits,
@@ -44,9 +43,10 @@ import {
 import {
   questionPrompt,
   reviewSurveyModules,
-  scenarios,
   surveyModule,
 } from '@/lib/friends-first-survey';
+import { SpeedDating } from '@/components/friends-first/speed-dating';
+import { SPEED_DATING_COUNT } from '@/lib/friends-first-speed-dating';
 import { Button } from '@/components/ui/button';
 import { PriorityAlignment } from '@/components/friends-first/priority-alignment';
 import {
@@ -71,7 +71,6 @@ export default function FriendsFirst() {
     editingFromReview,
     editReviewSection,
     goBack,
-    handleTradeoffSelection,
     hasResponses,
     jumpToPreviewTarget,
     navigateTo,
@@ -85,6 +84,7 @@ export default function FriendsFirst() {
     substep,
     selfQuestion,
     tradeoffsIntro,
+    speedStage,
   } = useFriendsFirstSurvey();
 
   const downloadPdf = () => {
@@ -105,78 +105,93 @@ export default function FriendsFirst() {
   };
 
   const previewNavigation = showPreviewNavigation ? (
-    <label className="ff-preview-navigation">
-      <span>Preview navigation</span>
-      <select
-        defaultValue=""
-        onChange={(event) => {
-          if (event.currentTarget.value)
-            jumpToPreviewTarget(event.currentTarget.value);
-          event.currentTarget.value = '';
-        }}
-      >
-        <option value="" disabled>
-          Jump to…
-        </option>
-        <option value="home">Homepage</option>
-        <option value="privacy">{surveyModule(0)?.title}</option>
-        <option value="about-overview">
-          {surveyModule(1)?.title}: Sections
-        </option>
-        <option value="about-basics">{surveyModule(1)?.title}: Basics</option>
-        <option value="about-identity">
-          {surveyModule(1)?.title}: Identity
-        </option>
-        <option value="about-lifestyle">
-          {surveyModule(1)?.title}: Lifestyle
-        </option>
-        <option value="about-family-pets">
-          {surveyModule(1)?.title}: Family &amp; Pets
-        </option>
-        <option value="self-intro">
-          {surveyModule(2)?.title}: Introduction
-        </option>
-        <option value="strengths-section-1">
-          {surveyModule(2)?.title}: Section 1
-        </option>
-        <option value="strengths-section-2">
-          {surveyModule(2)?.title}: Section 2
-        </option>
-        <option value="pool-intro">
-          {surveyModule(3)?.title}: Introduction
-        </option>
-        <option value="pool-overview">
-          {surveyModule(3)?.title}: Sections
-        </option>
-        <option value="pool-basics">{surveyModule(3)?.title}: Basics</option>
-        <option value="pool-identity">
-          {surveyModule(3)?.title}: Identity
-        </option>
-        <option value="pool-lifestyle">
-          {surveyModule(3)?.title}: Lifestyle
-        </option>
-        <option value="pool-family-pets">
-          {surveyModule(3)?.title}: Family &amp; Pets
-        </option>
-        <option value="allocation-intro">
-          {surveyModule(4)?.title}: Introduction
-        </option>
-        <option value="module-4">{surveyModule(4)?.title}: Allocation</option>
-        <option value="essentials-0">{surveyModule(5)?.title}: Round 1</option>
-        <option value="essentials-1">{surveyModule(5)?.title}: Round 2</option>
-        <option value="essentials-2">{surveyModule(5)?.title}: Round 3</option>
-        <option value="tradeoffs-intro">{surveyModule(6)?.title}: Intro</option>
-        {scenarios.map((_, index) => (
-          <option key={index} value={`challenge-${index}`}>
-            {surveyModule(6)?.title}: Challenge {index + 1}
+    <details className="ff-preview-navigation">
+      <summary>Preview navigation</summary>
+      <label>
+        <span className="ff-visually-hidden">Preview navigation</span>
+        <select
+          defaultValue=""
+          onChange={(event) => {
+            if (event.currentTarget.value)
+              jumpToPreviewTarget(event.currentTarget.value);
+            event.currentTarget.value = '';
+            const panel = event.currentTarget.closest('details');
+
+            if (panel) panel.open = false;
+          }}
+        >
+          <option value="" disabled>
+            Jump to…
           </option>
-        ))}
-        <option value="module-7">{surveyModule(7)?.title}</option>
-        <option value="module-8">{surveyModule(8)?.title}</option>
-        <option value="complete">Reflection complete</option>
-        <option value="alignment">{alignmentTitle}</option>
-      </select>
-    </label>
+          <option value="home">Homepage</option>
+          <option value="privacy">{surveyModule(0)?.title}</option>
+          <option value="about-overview">
+            {surveyModule(1)?.title}: Sections
+          </option>
+          <option value="about-basics">{surveyModule(1)?.title}: Basics</option>
+          <option value="about-identity">
+            {surveyModule(1)?.title}: Identity
+          </option>
+          <option value="about-lifestyle">
+            {surveyModule(1)?.title}: Lifestyle
+          </option>
+          <option value="about-family-pets">
+            {surveyModule(1)?.title}: Family &amp; Pets
+          </option>
+          <option value="self-intro">
+            {surveyModule(2)?.title}: Introduction
+          </option>
+          <option value="strengths-section-1">
+            {surveyModule(2)?.title}: Section 1
+          </option>
+          <option value="strengths-section-2">
+            {surveyModule(2)?.title}: Section 2
+          </option>
+          <option value="pool-intro">
+            {surveyModule(3)?.title}: Introduction
+          </option>
+          <option value="pool-overview">
+            {surveyModule(3)?.title}: Sections
+          </option>
+          <option value="pool-basics">{surveyModule(3)?.title}: Basics</option>
+          <option value="pool-identity">
+            {surveyModule(3)?.title}: Identity
+          </option>
+          <option value="pool-lifestyle">
+            {surveyModule(3)?.title}: Lifestyle
+          </option>
+          <option value="pool-family-pets">
+            {surveyModule(3)?.title}: Family &amp; Pets
+          </option>
+          <option value="allocation-intro">
+            {surveyModule(4)?.title}: Introduction
+          </option>
+          <option value="module-4">{surveyModule(4)?.title}: Allocation</option>
+          <option value="essentials-0">
+            {surveyModule(5)?.title}: Round 1
+          </option>
+          <option value="essentials-1">
+            {surveyModule(5)?.title}: Round 2
+          </option>
+          <option value="essentials-2">
+            {surveyModule(5)?.title}: Round 3
+          </option>
+          <option value="tradeoffs-intro">
+            {surveyModule(6)?.title}: Intro
+          </option>
+          {Array.from({ length: SPEED_DATING_COUNT }, (_, index) => (
+            <option key={index} value={`challenge-${index}`}>
+              {surveyModule(6)?.title}: Comparison {index + 1}
+            </option>
+          ))}
+          <option value="speed-reflection">Speed Dating: Reflection</option>
+          <option value="module-7">{surveyModule(7)?.title}</option>
+          <option value="module-8">{surveyModule(8)?.title}</option>
+          <option value="complete">Reflection complete</option>
+          <option value="alignment">{alignmentTitle}</option>
+        </select>
+      </label>
+    </details>
   ) : null;
 
   const screenSections =
@@ -236,10 +251,7 @@ export default function FriendsFirst() {
     };
   });
 
-  const overallProgress = surveyProgress(answers);
-
   const completedProgressSteps = [
-    true,
     step !== 0,
     ...reviewSurveyModules.map((module) =>
       moduleComplete(module.step, answers),
@@ -264,7 +276,7 @@ export default function FriendsFirst() {
             variant="outline"
             onClick={() => navigateTo({ kind: 'privacy' })}
           >
-            Start reflection
+            Start
           </Button>
         </main>
       </>
@@ -360,7 +372,7 @@ export default function FriendsFirst() {
 
   return (
     <main
-      className={`ff-shell ${step === 0 ? 'ff-privacy-theme' : step >= 1 && step <= 8 ? 'ff-about-theme' : ''} ${step === 2 ? 'ff-self-view-theme' : ''} ${step === 3 ? 'ff-consideration-theme' : ''} ${step >= 2 && step <= 8 ? 'ff-strengths-theme' : ''} ${step === 8 ? 'ff-review-theme' : ''}`}
+      className={`ff-shell ${step === 0 ? 'ff-privacy-theme' : step >= 1 && step <= 8 ? 'ff-about-theme' : ''} ${step === 2 ? 'ff-self-view-theme' : ''} ${step === 3 ? 'ff-consideration-theme' : ''} ${step >= 2 && step <= 8 ? 'ff-strengths-theme' : ''} ${step === 8 ? 'ff-review-theme' : ''} ${step === 6 ? 'ff-speed-theme' : ''} ${!moduleIntroVisible && step >= 2 && step <= 7 && !(step === 6 && speedStage === 'reflection') ? 'ff-question-page' : ''}`}
       tabIndex={-1}
     >
       {previewNavigation}
@@ -372,21 +384,10 @@ export default function FriendsFirst() {
             <span className="ff-progress-section">
               {currentModule?.title ?? 'Friends First'}
             </span>
-            <span className="ff-progress-percent">
-              {overallProgress}% of answers complete
-            </span>
           </div>
           <ol className="ff-progress-steps" aria-label="Survey progress">
             <li
-              className="ff-progress-step is-complete"
-              aria-label="Welcome complete"
-            >
-              <span className="ff-progress-dot">
-                <Check aria-hidden="true" />
-              </span>
-            </li>
-            <li
-              className={`ff-progress-step ${step === 0 ? 'is-current' : 'is-complete is-connected'}`}
+              className={`ff-progress-step ${step === 0 ? 'is-current' : 'is-complete'}`}
               aria-label={`Privacy notice ${step === 0 ? 'current' : 'complete'}`}
               aria-current={step === 0 ? 'step' : undefined}
             >
@@ -400,7 +401,7 @@ export default function FriendsFirst() {
             </li>
             {reviewSurveyModules.map((module, index) => {
               const current = step === module.step;
-              const complete = completedProgressSteps[index + 2];
+              const complete = completedProgressSteps[index + 1];
 
               const status = current
                 ? 'current'
@@ -408,7 +409,7 @@ export default function FriendsFirst() {
                   ? 'complete'
                   : 'upcoming';
 
-              const connected = complete && completedProgressSteps[index + 1];
+              const connected = complete && completedProgressSteps[index];
 
               return (
                 <li
@@ -559,8 +560,7 @@ export default function FriendsFirst() {
               <header className="ff-about-heading ff-consideration-heading">
                 <h2>{currentModule?.title}</h2>
                 <p className="ff-section-subheading">
-                  Choose a section. You can complete them in any order. Some
-                  answers have a short follow-up about exceptions.
+                  Choose a section. You can complete them in any order.
                 </p>
               </header>
               <div className="ff-about-frame ff-consideration-frame ff-pool-frame ff-selection-box">
@@ -653,7 +653,6 @@ export default function FriendsFirst() {
                     You may assign 0 points to a quality if it is not important
                     to you.
                   </li>
-                  <li>Your points must total 100.</li>
                 </ul>
               </div>
             </section>
@@ -669,81 +668,15 @@ export default function FriendsFirst() {
               />
             </section>
           )}
-          {step === 6 && tradeoffsIntro && (
-            <section className="ff-strengths-frame ff-tradeoffs-intro ff-module-intro">
-              <div className="ff-tradeoffs-copy">
-                <h2>{currentModule?.title}</h2>
-                <p>
-                  You will be presented with two hypothetical partners. Each
-                  partner possesses desirable qualities, but no partner is
-                  perfect. These scenarios are designed to understand how you
-                  make relationship decisions when important qualities compete
-                  with one another.
-                </p>
-                <p>For each scenario:</p>
-                <ul>
-                  <li>Read both profiles carefully.</li>
-                  <li>Assume both people are equally interested in you.</li>
-                  <li>
-                    Assume there are no hidden dealbreakers or additional
-                    information.
-                  </li>
-                  <li>Base your answer only on the information provided.</li>
-                  <li>
-                    Choose the response that most closely reflects what you
-                    would actually do, not what you believe is the
-                    &quot;best&quot; answer.
-                  </li>
-                </ul>
-              </div>
-            </section>
-          )}
-          {step === 6 && !tradeoffsIntro && (
-            <section
-              className={`ff-strengths-frame ff-tradeoffs-frame ff-active-screen ${showValidation ? 'has-error' : ''}`}
-            >
-              <p className="ff-scenario-introduction">
-                {scenarios[substep].introduction}
-              </p>
-              <div className="ff-profiles">
-                <article>
-                  <span>Partner A</span>
-                  <ul>
-                    {scenarios[substep].partnerA.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </article>
-                <article>
-                  <span>Partner B</span>
-                  <ul>
-                    {scenarios[substep].partnerB.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </article>
-              </div>
-              <p className="ff-scenario-question">
-                {scenarios[substep].question}
-              </p>
-              <div
-                className="ff-tradeoff-comparison"
-                aria-label="Partner comparison"
-              >
-                <div>
-                  <strong>Partner A</strong>
-                  <p>{scenarios[substep].comparisonA}</p>
-                </div>
-                <div>
-                  <strong>Partner B</strong>
-                  <p>{scenarios[substep].comparisonB}</p>
-                </div>
-              </div>
-              <TradeoffScale
-                value={answers[`scenario${substep}`]}
-                onChange={handleTradeoffSelection}
-              />
-            </section>
+          {step === 6 && (
+            <SpeedDating
+              key={`${substep}-${speedStage}`}
+              answers={answers}
+              index={substep}
+              stage={speedStage}
+              intro={tradeoffsIntro}
+              setAnswer={setAnswer}
+            />
           )}
           {step === 5 && (
             <section
@@ -756,15 +689,11 @@ export default function FriendsFirst() {
                     <div className="ff-round-instruction">
                       <p>
                         Imagine you can guarantee only <strong>five</strong> of
-                        the following qualities in a future partner.
-                      </p>
-                      <p>
-                        Select the <strong>five</strong> qualities you would
-                        keep.
+                        the following qualities in a future partner. Select the{' '}
+                        <strong>five</strong> qualities you would keep.
                       </p>
                     </div>
                   }
-                  hint={`${(answerList(answers.keep5) || []).length} of 5 selected`}
                 >
                   <Choices
                     options={essentialTraits}
@@ -810,9 +739,8 @@ export default function FriendsFirst() {
                     <div className="ff-round-instruction">
                       <p>One final decision.</p>
                       <p>
-                        Imagine you can guarantee only <strong>one</strong>{' '}
-                        quality in a future partner. Select the single quality
-                        you would keep if all others were uncertain.
+                        Select the single quality you would keep if all others
+                        were uncertain.
                       </p>
                     </div>
                   }
@@ -838,14 +766,16 @@ export default function FriendsFirst() {
                 <legend className="ff-visually-hidden">
                   {questionPrompt('chooseMe')}
                 </legend>
-                <p className="ff-reciprocal-instruction">
-                  {questionPrompt('chooseMe')}
-                </p>
-                <p className="ff-hint">
-                  {(answerList(answers.chooseMe) || []).length} of 3 selected
-                </p>
+                <InstructionRow
+                  count={`${(answerList(answers.chooseMe) || []).length} of 3 selected`}
+                >
+                  <p className="ff-reciprocal-instruction">
+                    {questionPrompt('chooseMe')}
+                  </p>
+                </InstructionRow>
                 <Choices
                   options={drawTraits}
+                  label={questionPrompt('chooseMe')}
                   value={answers.chooseMe}
                   onChange={(value) => setAnswer('chooseMe', value)}
                   multi
@@ -857,15 +787,6 @@ export default function FriendsFirst() {
           )}
           {step === 8 && (
             <section className="ff-strengths-frame ff-review-wrap">
-              <div className="ff-review-toolbar">
-                <p>
-                  Nothing is sent to a server. The PDF is generated on this
-                  device.
-                </p>
-                <Button variant="outline" onClick={downloadPdf}>
-                  <FileDown /> Download responses as PDF
-                </Button>
-              </div>
               <ReviewSummary answers={answers} onEdit={editReviewSection} />
             </section>
           )}
@@ -891,7 +812,9 @@ export default function FriendsFirst() {
                     : 'Back'}
                 </Button>
               )}
-              {step < 8 && canContinue ? (
+              {step < 8 &&
+              (canContinue ||
+                (step === 1 && !aboutOverview && substep === 0)) ? (
                 <Button
                   className="ff-continue-button"
                   size="lg"
@@ -904,6 +827,16 @@ export default function FriendsFirst() {
                   Complete survey
                 </Button>
               ) : null}
+              {saveStatus === 'failed' && hasResponses && (
+                <Button
+                  className="ff-recovery-download"
+                  variant="outline"
+                  onClick={downloadPdf}
+                >
+                  <FileDown aria-hidden="true" /> Download current responses as
+                  PDF
+                </Button>
+              )}
               {editingFromReview && step < 8 && (
                 <Button
                   className="ff-return-review-button"
@@ -928,7 +861,7 @@ export default function FriendsFirst() {
                 {saveStatus === 'load-failed' &&
                   'Saved responses could not be read in this browser'}
                 {saveStatus === 'failed' &&
-                  'Answers could not be saved in this browser'}
+                  'Answers could not be saved in this browser. Download your current responses before leaving.'}
                 {saveStatus === 'clear-failed' &&
                   'Saved answers could not be cleared in this browser'}
               </output>

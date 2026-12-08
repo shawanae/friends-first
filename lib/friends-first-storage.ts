@@ -1,4 +1,9 @@
 import {
+  SPEED_DATING_VERSION,
+  clearSpeedChoices,
+  speedContext,
+} from '@/lib/friends-first-speed-dating';
+import {
   answerList,
   answerPoints,
   answerText,
@@ -50,6 +55,7 @@ export const blankAnswers = {
   identityModuleVersion: IDENTITY_MODULE_VERSION,
   flexibilityVersion: FLEXIBILITY_VERSION,
   boundaryVersion: BOUNDARY_VERSION,
+  speedDatingVersion: SPEED_DATING_VERSION,
 } satisfies Answers;
 
 const hasText = (value: AnswerValue | undefined) =>
@@ -317,5 +323,14 @@ export function migrateSavedAnswers(saved: Answers) {
   delete migrated.agnosticAtheist;
   delete migrated.dateReligionPractice;
 
+  if (
+    migrated.speedDatingVersion !== SPEED_DATING_VERSION ||
+    (migrated.speedDatingContext &&
+      migrated.speedDatingContext !== speedContext(migrated))
+  ) {
+    const cleaned = clearSpeedChoices(migrated);
+    cleaned.speedDatingVersion = SPEED_DATING_VERSION;
+    return cleaned;
+  }
   return migrated;
 }

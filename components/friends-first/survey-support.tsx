@@ -42,9 +42,11 @@ export function ReviewSummary({
         const visibleRows = module.reviewRows.filter(({ key }) =>
           shouldIncludeFriendsFirstPdfResponse(key, answers),
         );
+
         const unanswered = visibleRows.filter(
           ({ key }) => valueText(prepared[key]) === 'Not answered',
         ).length;
+
         const answerList = (
           <dl>
             {visibleRows.map(({ key, label }) => (

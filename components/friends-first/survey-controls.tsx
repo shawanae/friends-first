@@ -1,6 +1,13 @@
 'use client';
 
-import { useId, useState, type ComponentProps, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useId,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import { Check, Info, Minus, Plus } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -48,6 +55,25 @@ const responseScaleLabels = [
   'Definitely',
 ];
 
+const QuestionTitleContext = createContext<string | undefined>(undefined);
+
+export function InstructionRow({
+  children,
+  count,
+}: {
+  children: ReactNode;
+  count: string;
+}) {
+  return (
+    <div className="ff-instruction-row">
+      {children}
+      <output className="ff-hint ff-selection-count" aria-live="polite">
+        {count}
+      </output>
+    </div>
+  );
+}
+
 export function Question({
   title,
   description,
@@ -63,16 +89,28 @@ export function Question({
 }) {
   return (
     <fieldset
-      className={`ff-question${description && hint ? ' ff-question-with-count-instruction' : ''}`}
+      className={`ff-question${description && hint ? ' ff-question-with-count-instruction' : ''}${!description && !hint ? ' ff-question-no-instruction' : ''}`}
     >
       <legend>{title}</legend>
-      {description && (
-        <div id={descriptionId} className="ff-question-description">
-          {description}
-        </div>
+      {description && hint ? (
+        <InstructionRow count={hint}>
+          <div id={descriptionId} className="ff-question-description">
+            {description}
+          </div>
+        </InstructionRow>
+      ) : (
+        <>
+          {description && (
+            <div id={descriptionId} className="ff-question-description">
+              {description}
+            </div>
+          )}
+          {hint && <p className="ff-hint">{hint}</p>}
+        </>
       )}
-      {hint && <p className="ff-hint">{hint}</p>}
-      <div className="ff-options">{children}</div>
+      <QuestionTitleContext.Provider value={title}>
+        <div className="ff-options">{children}</div>
+      </QuestionTitleContext.Provider>
     </fieldset>
   );
 }
@@ -92,9 +130,23 @@ export function NumberInput(props: ComponentProps<typeof Input>) {
 }
 
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- The focusable tooltip is inline inside an option label. */
-function OptionLabel({ option }: { option: string }) {
+function OptionLabel({
+  option,
+  sentenceCase = false,
+}: {
+  option: string;
+  sentenceCase?: boolean;
+}) {
   if (option !== AMERICAN_INDIAN_LABEL)
-    return <span>{titleCaseAnswerCard(option)}</span>;
+    return (
+      <span>
+        {sentenceCase
+          ? option === 'Prefer not to say.'
+            ? 'Prefer Not To Say'
+            : option
+          : titleCaseAnswerCard(option)}
+      </span>
+    );
 
   return (
     <span className="ff-option-copy">
@@ -182,6 +234,8 @@ export function Choices({
   twoColumn = false,
   cards = false,
   showDefinitions = false,
+  sentenceCase = false,
+  label,
 }: {
   options: readonly string[];
   value?: AnswerValue;
@@ -193,8 +247,11 @@ export function Choices({
   twoColumn?: boolean;
   cards?: boolean;
   showDefinitions?: boolean;
+  sentenceCase?: boolean;
+  label?: string;
 }) {
   const idPrefix = useId();
+  const questionTitle = useContext(QuestionTitleContext);
   const selected = Array.isArray(value) ? value : [];
   const exclusiveSelected = Boolean(exclusive && selected.includes(exclusive));
 
@@ -253,7 +310,7 @@ export function Choices({
                     );
                   }}
                 />
-                <OptionLabel option={option} />
+                <OptionLabel option={option} sentenceCase={sentenceCase} />
               </label>
             </ChoiceDefinition>
           );
@@ -263,6 +320,7 @@ export function Choices({
 
   return (
     <RadioGroup
+      aria-label={label ?? questionTitle}
       value={answerText(value)}
       onValueChange={onChange}
       className={layoutClass}
@@ -279,7 +337,7 @@ export function Choices({
             key={option}
           >
             <RadioGroupItem id={`${idPrefix}-${index}`} value={option} />
-            <OptionLabel option={option} />
+            <OptionLabel option={option} sentenceCase={sentenceCase} />
           </label>
         </ChoiceDefinition>
       ))}

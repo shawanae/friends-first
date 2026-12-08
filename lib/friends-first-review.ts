@@ -1,3 +1,8 @@
+import {
+  SPEED_DATING_COUNT,
+  speedSummary,
+  speedReflection,
+} from '@/lib/friends-first-speed-dating';
 import { isText, type Answers } from '@/lib/friends-first-answers';
 import { heightRangeText, valueText } from '@/lib/friends-first-flow';
 import { orderSelectionsAsPresented } from '@/lib/friends-first-display';
@@ -32,7 +37,7 @@ import {
   priorityAlignmentHighlights,
 } from '@/lib/friends-first-alignment';
 
-const reviewSelectionOptions: Record<string, readonly string[]> = {
+const reviewSelectionOptions = {
   race: raceOptions,
   nicotineTypes: [
     'Cigarettes',
@@ -66,7 +71,7 @@ const reviewSelectionOptions: Record<string, readonly string[]> = {
   keep3: essentialTraits,
   keep1: essentialTraits,
   chooseMe: drawTraits,
-};
+} satisfies Record<string, readonly string[]>;
 
 export function prepareSummaryAnswers(answers: Answers) {
   const prepared = { ...answers };
@@ -100,6 +105,16 @@ export function prepareSummaryAnswers(answers: Answers) {
   for (const question of boundaryQuestions)
     prepared[question.key] = boundaryReviewValue(question.screenId, answers);
 
+  for (let i = 0; i < SPEED_DATING_COUNT; i++)
+    prepared[`speedDatingSummary${i}`] = speedSummary(answers, i);
+  const reflection = speedReflection(answers);
+  prepared.speedDatingReflection =
+    [...reflection.highlights, ...reflection.boundaries]
+      .map((r) => `${r.title} ${r.text}`)
+      .join('\n') ||
+    (reflection.answered
+      ? 'Your choices so far do not support a repeated observation.'
+      : '');
   return prepared;
 }
 

@@ -57,7 +57,6 @@ const questionDefinitions = {
   },
   politics: {
     prompt: 'Which statement best reflects your overall political outlook?',
-    description: 'Select the option that most closely aligns with your views.',
     reviewLabel: 'Political views',
   },
   children: {
@@ -133,6 +132,12 @@ const questionDefinitions = {
     prompt: 'Please specify',
     pdfPrompt: 'Please specify the other gender you would consider dating.',
     reviewLabel: 'Other gender considered',
+  },
+  dateGenderAlign: {
+    prompt:
+      'Would you consider dating someone whose gender identity differs from the sex they were assigned at birth?',
+    reviewLabel:
+      'Would consider dating someone whose gender identity differs from sex assigned at birth',
   },
   dateRace: {
     prompt: 'Which racial/ethnic groups would you consider dating people from?',
@@ -630,6 +635,7 @@ export const surveyModules: SurveyModuleDefinition[] = [
       'heightRange',
       'dateGender',
       'dateGenderOther',
+      'dateGenderAlign',
       'dateRace',
       'boundaryRace',
       'dateReligion',
@@ -671,22 +677,24 @@ export const surveyModules: SurveyModuleDefinition[] = [
     reviewRows: rows('keep5', 'keep3', 'keep1'),
   },
   {
-    id: 'tradeoffs',
+    id: 'speed-dating',
     step: 6,
-    title: 'Who Would You Choose',
-    subtitle: 'Sometimes two good choices lead in different directions.',
+    title: 'Speed Dating',
+    subtitle: 'Who would you be open to getting to know?',
     editSubstep: 0,
-    reviewRows: scenarios.map((_, index) => {
-      const key = `scenario${index}`;
-
-      return { key, label: questionReviewLabel(key) };
-    }),
+    reviewRows: [
+      ...Array.from({ length: 16 }, (_, index) => ({
+        key: `speedDatingSummary${index}`,
+        label: `Comparison ${index + 1}`,
+      })),
+      { key: 'speedDatingReflection', label: 'Your Dating Reflection' },
+    ],
   },
   {
     id: 'appeal',
     step: 7,
-    title: 'What Draws People to You?',
-    subtitle: 'Your unforgettable qualities',
+    title: 'How Others See You',
+    subtitle: 'The qualities people may notice first.',
     editSubstep: 0,
     reviewRows: rows('chooseMe'),
   },

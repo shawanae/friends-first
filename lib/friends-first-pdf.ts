@@ -49,6 +49,7 @@ export function shouldIncludeFriendsFirstPdfResponse(
 
   if (key === 'flexibleAgeRange')
     return (
+      boundaryRelevant('ageRange', answers) &&
       (answers.boundaryAge === 'Maybe' || answers.boundaryAge === 'Yes') &&
       hasText(answers.flexMinAge) &&
       hasText(answers.flexMaxAge)

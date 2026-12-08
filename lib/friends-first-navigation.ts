@@ -1,3 +1,10 @@
+import {
+  speedPilot,
+  speedStages,
+  speedStageComplete,
+  speedTrialComplete,
+  type SpeedStage,
+} from '@/lib/friends-first-speed-dating';
 import type { Answers } from '@/lib/friends-first-answers';
 import {
   boundaryRelevant,
@@ -28,7 +35,7 @@ export type SurveyLocation =
   | { kind: 'allocation'; screen: 'intro' | 'points' }
   | { kind: 'essentials'; screen: 'keep5' | 'keep3' | 'keep1' }
   | { kind: 'tradeoffs-intro' }
-  | { kind: 'tradeoff'; challenge: number }
+  | { kind: 'tradeoff'; challenge: number; stage?: SpeedStage }
   | { kind: 'appeal' }
   | { kind: 'review' }
   | { kind: 'alignment' }
@@ -62,7 +69,6 @@ export function createSurveyNavigation({
   moduleComplete,
   strengthScreenComplete,
   hasList,
-  hasText,
 }: NavigationDependencies) {
   const screenIndex = (
     definitions: SurveyScreenDefinition[],
@@ -192,10 +198,19 @@ export function createSurveyNavigation({
 
       case 'tradeoffs-intro':
         return { kind: 'tradeoff', challenge: 0 };
-      case 'tradeoff':
+      case 'tradeoff': {
+        if (location.stage === 'reflection') return { kind: 'appeal' };
+        const stages = speedStages(answers, location.challenge);
+        const pos = stages.indexOf(location.stage ?? 'consider');
+
+        if (pos < stages.length - 1)
+          return { ...location, stage: stages[pos + 1] };
+
         return location.challenge < scenariosLength - 1
           ? { kind: 'tradeoff', challenge: location.challenge + 1 }
-          : { kind: 'appeal' };
+          : { ...location, stage: 'reflection' };
+      }
+
       case 'appeal':
         return { kind: 'review' };
       case 'review':
@@ -276,12 +291,35 @@ export function createSurveyNavigation({
 
       case 'tradeoffs-intro':
         return { kind: 'essentials', screen: 'keep1' };
-      case 'tradeoff':
-        return location.challenge > 0
-          ? { kind: 'tradeoff', challenge: location.challenge - 1 }
-          : { kind: 'tradeoffs-intro' };
+      case 'tradeoff': {
+        const stages = speedStages(answers, location.challenge);
+
+        if (location.stage === 'reflection')
+          return { ...location, stage: stages[stages.length - 1] };
+        const pos = stages.indexOf(location.stage ?? 'consider');
+
+        if (pos > 0) return { ...location, stage: stages[pos - 1] };
+
+        if (location.challenge > 0) {
+          const previous = location.challenge - 1;
+          const previousStages = speedStages(answers, previous);
+
+          return {
+            kind: 'tradeoff',
+            challenge: previous,
+            stage: previousStages[previousStages.length - 1],
+          };
+        }
+
+        return { kind: 'tradeoffs-intro' };
+      }
+
       case 'appeal':
-        return { kind: 'tradeoff', challenge: scenariosLength - 1 };
+        return {
+          kind: 'tradeoff',
+          challenge: scenariosLength - 1,
+          stage: 'reflection',
+        };
       case 'review':
         return { kind: 'appeal' };
       case 'complete':
@@ -305,6 +343,8 @@ export function createSurveyNavigation({
       completed: false,
       alignment: false,
       selfQuestion: 0,
+      // SAFETY: The initial stage is one of the declared SpeedStage literals.
+      speedStage: 'consider' as SpeedStage,
     };
 
     switch (location.kind) {
@@ -371,7 +411,12 @@ export function createSurveyNavigation({
       case 'tradeoffs-intro':
         return { ...base, step: 6, tradeoffsIntro: true };
       case 'tradeoff':
-        return { ...base, step: 6, substep: location.challenge };
+        return {
+          ...base,
+          step: 6,
+          substep: location.challenge,
+          speedStage: location.stage ?? 'consider',
+        };
       case 'appeal':
         return { ...base, step: 7 };
       case 'review':
@@ -484,17 +529,21 @@ export function createSurveyNavigation({
       };
 
     if (incompleteModule === 6) {
-      let challenge = 0;
+      const pilot = speedPilot(answers);
 
-      while (
-        challenge < scenariosLength &&
-        hasText(answers[`scenario${challenge}`])
-      )
-        challenge += 1;
+      const challenge = pilot.comparisons.findIndex(
+        (_, i) => !speedTrialComplete(answers, i, pilot),
+      );
+
+      const index = Math.max(0, challenge);
 
       return {
         kind: 'tradeoff',
-        challenge: Math.min(challenge, scenariosLength - 1),
+        challenge: index,
+        stage:
+          speedStages(answers, index, pilot).find(
+            (stage) => !speedStageComplete(answers, index, stage, pilot),
+          ) ?? 'consider',
       };
     }
 
@@ -553,6 +602,13 @@ export function createSurveyNavigation({
 
     if (target === 'allocation-intro')
       return { kind: 'allocation', screen: 'intro' };
+
+    if (target === 'speed-reflection')
+      return {
+        kind: 'tradeoff',
+        challenge: scenariosLength - 1,
+        stage: 'reflection',
+      };
 
     if (target === 'tradeoffs-intro') return { kind: 'tradeoffs-intro' };
 

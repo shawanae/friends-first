@@ -113,7 +113,8 @@ export function boundaryRelevant(screenId: string, answers: Answers) {
 
   if (!question) return false;
 
-  if (screenId === 'ageRange') return true;
+  if (screenId === 'ageRange')
+    return Number(answers.minAge) !== 20 || Number(answers.maxAge) !== 100;
 
   const selected = answerList(answers[question.answerKey]);
 

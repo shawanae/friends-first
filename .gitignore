@@ -38,3 +38,6 @@ next-env.d.ts
 /outputs/
 /work/
 /.pnpm-store/
+
+# Private, device-local participant sample for the sandbox
+/sandboxes/speed-dating/local-sample.mjs

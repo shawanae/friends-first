@@ -196,6 +196,7 @@ export const lifeValues = [
   'Wealth',
   'Education',
   'Health',
+  'Joy',
 ];
 
 export const legacyTradeoffResponses = new Map(

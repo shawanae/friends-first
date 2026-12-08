@@ -1,4 +1,10 @@
 import {
+  SPEED_DATING_COUNT,
+  speedComplete,
+  speedPilot,
+  speedTrialComplete,
+} from '@/lib/friends-first-speed-dating';
+import {
   answerList,
   answerPoints,
   answerText,
@@ -18,7 +24,6 @@ import {
 import {
   identityDimensions,
   identityResponseComplete,
-  scenarios,
   surveyModuleSteps,
 } from '@/lib/friends-first-survey';
 
@@ -318,6 +323,12 @@ export const considerationScreenDefinitions: SurveyScreenDefinition[] = [
         hasText(answers.dateGenderOther)),
   },
   {
+    id: 'dateGenderAlign',
+    section: 'Identity',
+    isComplete: (answers) =>
+      ['Yes', 'No', 'It depends'].includes(answerText(answers.dateGenderAlign)),
+  },
+  {
     id: 'dateRace',
     section: 'Identity',
     isComplete: (answers) => hasList(answers.dateRace),
@@ -468,8 +479,7 @@ const moduleCompletionRules = {
     answerList(answers.keep3).length === 3 &&
     hasText(answers.keep1) &&
     answerList(answers.keep3).includes(answerText(answers.keep1)),
-  6: (answers) =>
-    scenarios.every((_, index) => hasText(answers[`scenario${index}`])),
+  6: speedComplete,
   7: (answers) => answerList(answers.chooseMe).length === 3,
 } satisfies Record<number, (answers: Answers) => boolean>;
 
@@ -516,8 +526,9 @@ export function surveyProgress(answers: Answers) {
         )) /
       3,
     6:
-      scenarios.filter((_, index) => hasText(answers[`scenario${index}`]))
-        .length / scenarios.length,
+      speedPilot(answers).comparisons.filter((_, index) =>
+        speedTrialComplete(answers, index),
+      ).length / SPEED_DATING_COUNT,
     7: Math.min(1, chooseMeCount / 3),
   } satisfies Record<number, number>;
 
@@ -546,7 +557,7 @@ export const {
 } = createSurveyNavigation({
   aboutScreenDefinitions,
   considerationScreenDefinitions,
-  scenariosLength: scenarios.length,
+  scenariosLength: SPEED_DATING_COUNT,
   strengthQuestionCount: identityDimensions.length,
   surveyModuleSteps,
   moduleComplete,

@@ -33,6 +33,10 @@ import {
   removeSavedResponseVersions,
   STORAGE_KEY,
 } from '@/lib/friends-first-storage';
+import {
+  speedStageComplete,
+  reconcileSpeedAnswers,
+} from '@/lib/friends-first-speed-dating';
 import { reviewSurveyModules } from '@/lib/friends-first-survey';
 
 const focusCurrentQuestion = () =>
@@ -215,7 +219,7 @@ export function useFriendsFirstSurvey() {
       )
         clear('keep1');
 
-      return next;
+      return reconcileSpeedAnswers(previous, next, key);
     });
   };
 
@@ -275,7 +279,9 @@ export function useFriendsFirstSurvey() {
     }
 
     if (step === 6)
-      return tradeoffsIntro || hasText(answers[`scenario${substep}`]);
+      return (
+        tradeoffsIntro || speedStageComplete(answers, substep, view.speedStage)
+      );
 
     if (step === 7) return moduleComplete(step, answers);
 
@@ -304,11 +310,9 @@ export function useFriendsFirstSurvey() {
       return;
     }
 
+    if (location.kind === 'tradeoffs-intro' && !answers.speedDatingSeed)
+      setAnswer('speedDatingSeed', crypto.randomUUID());
     navigateTo(nextSurveyLocation(location, answers));
-  };
-
-  const handleTradeoffSelection = (value: string) => {
-    setAnswer(`scenario${view.substep}`, value);
   };
 
   const goBack = () => navigateTo(previousSurveyLocation(location, answers));
@@ -383,7 +387,6 @@ export function useFriendsFirstSurvey() {
     editingFromReview,
     editReviewSection,
     goBack,
-    handleTradeoffSelection,
     hasResponses,
     jumpToPreviewTarget,
     loaded,

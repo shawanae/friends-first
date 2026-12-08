@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import ts from 'typescript';
+import { pathToFileURL } from 'node:url';
+import { resolve, dirname } from 'node:path';
 
 // Load the project's TypeScript modules without a browser or another dependency.
 const modules = new Map();
@@ -22,6 +24,12 @@ async function moduleUrl(file) {
       await moduleUrl(match[1].replace('@/', '') + '.ts'),
     );
   }
+
+  code = code.replace(
+    /from ['"](\.\.\/public\/[^'"]+\.mjs)['"]/g,
+    (_, target) =>
+      `from '${pathToFileURL(resolve(dirname(file), target)).href}'`,
+  );
 
   const url =
     'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
@@ -54,15 +62,32 @@ try {
   // A revised comparison must not reuse a choice made against the older profiles.
   const previousScenarios = {
     scenarioSetVersion: 'relationship-tradeoffs-v2',
-    ...Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`scenario${i}`, 'Definitely Partner A'])),
+    ...Object.fromEntries(
+      Array.from({ length: 6 }, (_, i) => [
+        `scenario${i}`,
+        'Definitely Partner A',
+      ]),
+    ),
   };
+
   const revisedScenarios = migrateSavedAnswers(previousScenarios);
   assert.equal(revisedScenarios.scenario3, undefined);
+
   for (const i of [0, 1, 2, 4, 5])
     assert.equal(revisedScenarios[`scenario${i}`], 'Definitely Partner A');
-  assert.equal(migrateSavedAnswers({ ...blankAnswers, scenario3: 'Definitely Partner B' }).scenario3, 'Definitely Partner B');
-  assert.match(questionDefinition('scenario3').prompt, /Makes you feel accepted as you are/);
-  assert.match(questionDefinition('scenario3').prompt, /sometimes pushes you outside your comfort zone/);
+  assert.equal(
+    migrateSavedAnswers({ ...blankAnswers, scenario3: 'Definitely Partner B' })
+      .scenario3,
+    'Definitely Partner B',
+  );
+  assert.match(
+    questionDefinition('scenario3').prompt,
+    /Makes you feel accepted as you are/,
+  );
+  assert.match(
+    questionDefinition('scenario3').prompt,
+    /sometimes pushes you outside your comfort zone/,
+  );
 
   const { createSurveyNavigation } = await import(
     await moduleUrl('lib/friends-first-navigation.ts')

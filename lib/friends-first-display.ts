@@ -10,6 +10,7 @@ const lowercaseTitleWords = new Set([
   'from',
   'in',
   'nor',
+  'not',
   'of',
   'on',
   'or',

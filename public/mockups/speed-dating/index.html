@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Speed Dating · Friends First module mockup</title>
+    <link rel="stylesheet" href="module.css?v=6" />
+  </head>
+  <body>
+    <header class="brand">
+      <a href="#" aria-label="Friends First — return to instructions" id="home"
+        ><span class="arch" aria-hidden="true"></span
+        ><span class="wordmark"><strong>Friends</strong> First</span></a
+      ><span>Speed Dating</span>
+    </header>
+    <main id="app"></main>
+    <aside class="preview">
+      <strong>Module mockup</strong
+      ><span id="answer-source"
+        >Fictional answers · nothing is saved or scored</span
+      ><label
+        >Answer Set<select
+          id="example-answers"
+          aria-label="Answer Set"
+        ></select></label
+      ><span>Changing examples starts a new walkthrough.</span
+      ><label
+        >Preview screen<select id="jump" aria-label="Preview screen"></select
+      ></label>
+      <button class="back" id="import-answer-button" type="button">
+        Use My Answer File</button
+      ><input
+        id="import-answer-file"
+        type="file"
+        accept=".json,application/json"
+        hidden
+      />
+      <p id="import-status" role="status"></p>
+      <div id="profile-review"></div>
+    </aside>
+    <script type="module" src="module.mjs?v=10"></script>
+  </body>
+</html>
