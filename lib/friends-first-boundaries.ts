@@ -5,9 +5,9 @@ import {
 } from '@/lib/friends-first-answers';
 
 export const boundaryOptions = [
-  { value: 'No', label: 'No — This Is a Dealbreaker' },
-  { value: 'Maybe', label: 'Maybe — For the Right Person' },
-  { value: 'Yes', label: 'Yes — I’m Open' },
+  { value: 'No', label: 'Would not consider' },
+  { value: 'Maybe', label: 'Might consider' },
+  { value: 'Yes', label: 'Would consider' },
 ] as const;
 
 export const boundaryQuestions = [
@@ -172,11 +172,11 @@ export function boundaryReviewValue(screenId: string, answers: Answers) {
   const question = boundaryQuestion(screenId);
   const choice = question ? answerText(answers[question.key]) : '';
 
-  if (choice === 'No') return 'Dealbreaker — would not consider other answers';
+  if (choice === 'No') return 'Would not consider outside these preferences';
 
-  if (choice === 'Maybe') return 'Possible exception for the right person';
+  if (choice === 'Maybe') return 'Might consider outside these preferences';
 
-  if (choice === 'Yes') return 'Open to other answers';
+  if (choice === 'Yes') return 'Would consider outside these preferences';
 
   return 'Not answered';
 }

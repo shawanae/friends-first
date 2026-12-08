@@ -42,6 +42,7 @@ const STORAGE_VERSION = 2;
 export const STORAGE_KEY = `${STORAGE_PREFIX}${STORAGE_VERSION}`;
 
 const SCENARIO_SET_VERSION = 'comfort-growth-v3';
+const ADAPTABILITY_QUESTION_VERSION = 'past-month-plans-v1';
 const IDENTITY_MODULE_VERSION = 'contextual-tendencies-v3';
 const FLEXIBILITY_VERSION = 'separate-children-and-age-v2';
 const BOUNDARY_VERSION = 'dating-pool-follow-ups-v1';
@@ -53,6 +54,7 @@ export const blankAnswers = {
   partnerPoints: {},
   scenarioSetVersion: SCENARIO_SET_VERSION,
   identityModuleVersion: IDENTITY_MODULE_VERSION,
+  adaptabilityQuestionVersion: ADAPTABILITY_QUESTION_VERSION,
   flexibilityVersion: FLEXIBILITY_VERSION,
   boundaryVersion: BOUNDARY_VERSION,
   speedDatingVersion: SPEED_DATING_VERSION,
@@ -184,6 +186,11 @@ export function migrateSavedAnswers(saved: Answers) {
     }
 
     migrated.identityModuleVersion = IDENTITY_MODULE_VERSION;
+  }
+
+  if (migrated.adaptabilityQuestionVersion !== ADAPTABILITY_QUESTION_VERSION) {
+    delete migrated['identity-consistency-adaptability'];
+    migrated.adaptabilityQuestionVersion = ADAPTABILITY_QUESTION_VERSION;
   }
 
   for (const dimension of identityDimensions) {
@@ -330,7 +337,9 @@ export function migrateSavedAnswers(saved: Answers) {
   ) {
     const cleaned = clearSpeedChoices(migrated);
     cleaned.speedDatingVersion = SPEED_DATING_VERSION;
+
     return cleaned;
   }
+
   return migrated;
 }

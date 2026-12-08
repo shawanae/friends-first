@@ -120,7 +120,7 @@ assert.equal(
 );
 
 assert.equal(
-  orderedPdfRows.find((row) => row.label.includes('cannabis use habits'))
+  orderedPdfRows.find((row) => row.label.includes('cannabis-use habits'))
     ?.value,
   'Does not use cannabis, Occasionally uses cannabis',
 );
@@ -268,7 +268,7 @@ assert.equal(moduleComplete(3, { ...narrowRace, boundaryRace: 'Yes' }), true);
 
 assert.equal(
   prepareSummaryAnswers({ ...narrowRace, boundaryRace: 'Yes' }).boundaryRace,
-  'Open to other answers',
+  'Would consider outside these preferences',
 );
 
 const migrated = migrateSavedAnswers({
@@ -303,7 +303,7 @@ assert.equal(
   sections[2].rows.some(
     (row) =>
       row.label.includes('racial or ethnic group') &&
-      row.value === 'Open to other answers',
+      row.value === 'Would consider outside these preferences',
   ),
   true,
 );

@@ -113,7 +113,7 @@ const questionDefinitions = {
     reviewLabel: 'Other pet',
   },
   ageRange: {
-    prompt: 'What age range would you consider dating?',
+    prompt: 'What age range would you prefer in a dating partner?',
     reviewLabel: 'Age range',
   },
   heightPreference: {
@@ -121,7 +121,7 @@ const questionDefinitions = {
     reviewLabel: 'Has a height range preference',
   },
   heightRange: {
-    prompt: 'What height range would you consider dating?',
+    prompt: 'What height range would you prefer in a dating partner?',
     reviewLabel: 'Height range',
   },
   dateGender: {
@@ -140,16 +140,17 @@ const questionDefinitions = {
       'Would consider dating someone whose gender identity differs from sex assigned at birth',
   },
   dateRace: {
-    prompt: 'Which racial/ethnic groups would you consider dating people from?',
+    prompt:
+      'Which racial/ethnic groups would you prefer a dating partner to belong to?',
     reviewLabel: 'Racial/ethnic groups considered',
   },
   dateReligion: {
     prompt:
-      'Which religious, spiritual, and or worldview identities would you consider in a dating partner?',
+      'Which religious, spiritual, or worldview identities would you prefer in a dating partner?',
     reviewLabel: 'Religions/worldviews considered',
   },
   datePolitics: {
-    prompt: 'Which political outlooks would you consider in a partner?',
+    prompt: 'Which political outlooks would you prefer in a partner?',
     reviewLabel: 'Political viewpoints considered',
   },
   datePoliticsOther: {
@@ -158,7 +159,7 @@ const questionDefinitions = {
     reviewLabel: 'Other political outlook considered',
   },
   dateEducation: {
-    prompt: 'What education levels would you consider in a potential partner?',
+    prompt: 'What education levels would you prefer in a partner?',
     reviewLabel: 'Education levels considered',
   },
   dateChildren: {
@@ -170,23 +171,23 @@ const questionDefinitions = {
     reviewLabel: 'Partner should want children',
   },
   dateAlcohol: {
-    prompt: 'Which alcohol use habits would you consider in a partner?',
+    prompt: 'Which alcohol-use habits would you prefer in a partner?',
     reviewLabel: 'Alcohol-use habits considered',
   },
   dateNicotine: {
-    prompt: 'Which nicotine use habits would you consider in a partner?',
+    prompt: 'Which nicotine-use habits would you prefer in a partner?',
     reviewLabel: 'Nicotine-use habits considered',
   },
   dateCannabis: {
-    prompt: 'Which cannabis use habits would you consider in a partner?',
+    prompt: 'Which cannabis-use habits would you prefer in a partner?',
     reviewLabel: 'Cannabis-use habits considered',
   },
   dateExercise: {
-    prompt: 'What exercise habits would you consider in a partner?',
+    prompt: 'What exercise habits would you prefer in a partner?',
     reviewLabel: 'Exercise habits considered',
   },
   datePets: {
-    prompt: 'Which pet ownership situations would you consider in a partner?',
+    prompt: 'Which pet ownership situations would you prefer in a partner?',
     reviewLabel: 'Pet situations considered',
   },
   definingQualities: {
@@ -320,6 +321,10 @@ export const identityDimensions = [
   },
 ] as const;
 
+// Friends First observes choices under constraints; it does not infer why a participant chose.
+export const surveyDesignPurpose =
+  'Friends First explores the choices people make when dating preferences, valued qualities, and limited options compete.';
+
 export type IdentityDimension = (typeof identityDimensions)[number];
 
 export const identityAnswerKey = (dimension: IdentityDimension) =>
@@ -327,7 +332,7 @@ export const identityAnswerKey = (dimension: IdentityDimension) =>
 
 export function identityFrequencyPrompt(dimension: IdentityDimension) {
   if (dimension.key === 'consistency-adaptability')
-    return 'When plans change unexpectedly, I adjust my approach readily.';
+    return 'Think about the past month. When an everyday plan changed unexpectedly, such as a change of time or location, how often did you adjust your approach?';
 
   if (dimension.key === 'familiarity-exploration')
     return 'When choosing activities or experiences, I tend to choose familiar options.';
@@ -344,6 +349,9 @@ export function identityResponseOptions(dimension: IdentityDimension) {
       'Often',
       'Almost always',
       'It depends on the situation',
+      ...(dimension.key === 'consistency-adaptability'
+        ? ['No everyday plans changed in the past month']
+        : []),
     ];
 
   return [

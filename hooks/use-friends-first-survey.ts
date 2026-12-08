@@ -154,6 +154,11 @@ export function useFriendsFirstSurvey() {
       const clear = (...keys: string[]) =>
         keys.forEach((item) => delete next[item]);
 
+      if (key === 'feedbackExpected' && value !== 'Yes')
+        clear('feedbackQuestion', 'feedbackAnswer', 'feedbackReason');
+
+      if (key === 'feedbackQuestion') clear('feedbackAnswer', 'feedbackReason');
+
       if (key === 'gender' && value !== 'Prefer to Self-describe')
         clear('genderOther');
 
@@ -342,7 +347,7 @@ export function useFriendsFirstSurvey() {
       return;
     }
 
-    navigateTo({ kind: 'complete' });
+    navigateTo({ kind: 'feedback' });
   };
 
   const clearResponses = () => {

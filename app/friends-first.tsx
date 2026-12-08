@@ -49,6 +49,7 @@ import { SpeedDating } from '@/components/friends-first/speed-dating';
 import { SPEED_DATING_COUNT } from '@/lib/friends-first-speed-dating';
 import { Button } from '@/components/ui/button';
 import { PriorityAlignment } from '@/components/friends-first/priority-alignment';
+import { SurveyFeedback } from '@/components/friends-first/survey-feedback';
 import {
   alignmentTitle,
   alignmentSubtitle,
@@ -65,6 +66,7 @@ export default function FriendsFirst() {
     completeSurvey,
     continueForward,
     completed,
+    feedback,
     considerationIntro,
     considerationOverview,
     datingFollowUp,
@@ -187,6 +189,7 @@ export default function FriendsFirst() {
           <option value="speed-reflection">Speed Dating: Reflection</option>
           <option value="module-7">{surveyModule(7)?.title}</option>
           <option value="module-8">{surveyModule(8)?.title}</option>
+          <option value="feedback">Optional survey feedback</option>
           <option value="complete">Reflection complete</option>
           <option value="alignment">{alignmentTitle}</option>
         </select>
@@ -325,6 +328,52 @@ export default function FriendsFirst() {
       </main>
     );
 
+  if (feedback)
+    return (
+      <main
+        className="ff-shell ff-about-theme ff-strengths-theme"
+        tabIndex={-1}
+      >
+        {previewNavigation}
+        <section className="ff-main">
+          <FriendsFirstLogo variant="compact" />
+          <div className="ff-form">
+            <header className="ff-heading">
+              <h2>Survey Feedback</h2>
+              <p className="ff-section-subheading">
+                Help us improve the questions.
+              </p>
+            </header>
+            <SurveyFeedback answers={answers} setAnswer={setAnswer} />
+            <footer className="ff-footer">
+              <Button
+                className="ff-back-button"
+                variant="outline"
+                size="lg"
+                onClick={goBack}
+              >
+                Back to review
+              </Button>
+              <Button
+                className="ff-continue-button"
+                size="lg"
+                onClick={() => navigateTo({ kind: 'complete' })}
+              >
+                Finish
+              </Button>
+              <output className="ff-feedback-note">
+                {saveStatus === 'saved'
+                  ? 'Saved on this device'
+                  : saveStatus === 'failed' || saveStatus === 'load-failed'
+                    ? 'Browser saving is unavailable. Download your PDF after finishing.'
+                    : 'Feedback is optional; you can finish without answering.'}
+              </output>
+            </footer>
+          </div>
+        </section>
+      </main>
+    );
+
   if (completed)
     return (
       <main className="ff-success" tabIndex={-1}>
@@ -352,6 +401,9 @@ export default function FriendsFirst() {
             Nothing was sent to or stored on a server.
           </p>
           <div className="ff-success-actions">
+            <Button size="lg" onClick={() => navigateTo({ kind: 'feedback' })}>
+              Edit optional feedback
+            </Button>
             <Button size="lg" onClick={() => navigateTo({ kind: 'alignment' })}>
               View my alignment
             </Button>
@@ -535,17 +587,16 @@ export default function FriendsFirst() {
               <header className="ff-about-heading ff-consideration-heading">
                 <h2>{currentModule?.title}</h2>
                 <p>
-                  The following questions ask about the types of people you
-                  would realistically consider dating.
+                  Start with the preferences you would have in a dating partner.
                 </p>
                 <p>
-                  Some categories ask you to select every option you would
-                  consider. Choose the responses that best reflect your
-                  realistic dating pool.
+                  Select the options you prefer, or choose the available
+                  no-preference option.
                 </p>
                 <p>
-                  After some answers, you’ll be asked whether you would consider
-                  someone outside your selection.
+                  After some answers, you’ll be asked separately whether you
+                  would consider someone outside those preferences. A preference
+                  does not have to be a boundary.
                 </p>
               </header>
               <Waves className="ff-pool-mark" aria-hidden="true" />

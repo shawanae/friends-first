@@ -39,7 +39,8 @@ export type SurveyLocation =
   | { kind: 'appeal' }
   | { kind: 'review' }
   | { kind: 'alignment' }
-  | { kind: 'complete' };
+  | { kind: 'complete' }
+  | { kind: 'feedback' };
 
 type NavigationDependencies = {
   aboutScreenDefinitions: SurveyScreenDefinition[];
@@ -213,6 +214,8 @@ export function createSurveyNavigation({
 
       case 'appeal':
         return { kind: 'review' };
+      case 'feedback':
+        return { kind: 'complete' };
       case 'review':
       case 'complete':
       case 'alignment':
@@ -322,8 +325,10 @@ export function createSurveyNavigation({
         };
       case 'review':
         return { kind: 'appeal' };
-      case 'complete':
+      case 'feedback':
         return { kind: 'review' };
+      case 'complete':
+        return { kind: 'feedback' };
       case 'alignment':
         return { kind: 'complete' };
     }
@@ -342,6 +347,7 @@ export function createSurveyNavigation({
       tradeoffsIntro: false,
       completed: false,
       alignment: false,
+      feedback: false,
       selfQuestion: 0,
       // SAFETY: The initial stage is one of the declared SpeedStage literals.
       speedStage: 'consider' as SpeedStage,
@@ -421,6 +427,8 @@ export function createSurveyNavigation({
         return { ...base, step: 7 };
       case 'review':
         return { ...base, step: 8 };
+      case 'feedback':
+        return { ...base, step: 8, feedback: true };
       case 'complete':
         return { ...base, step: 8, completed: true };
       case 'alignment':
@@ -564,6 +572,8 @@ export function createSurveyNavigation({
   };
 
   const previewLocation = (target: string): SurveyLocation | undefined => {
+    if (target === 'feedback') return { kind: 'feedback' };
+
     if (target === 'alignment') return { kind: 'alignment' };
 
     if (target === 'complete') return { kind: 'complete' };

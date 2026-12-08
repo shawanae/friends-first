@@ -4,6 +4,7 @@ import {
   speedReflection,
 } from '@/lib/friends-first-speed-dating';
 import { isText, type Answers } from '@/lib/friends-first-answers';
+import { feedbackRows } from '@/lib/friends-first-feedback';
 import { heightRangeText, valueText } from '@/lib/friends-first-flow';
 import { orderSelectionsAsPresented } from '@/lib/friends-first-display';
 import {
@@ -115,6 +116,7 @@ export function prepareSummaryAnswers(answers: Answers) {
     (reflection.answered
       ? 'Your choices so far do not support a repeated observation.'
       : '');
+
   return prepared;
 }
 
@@ -164,6 +166,11 @@ export function pdfSections(answers: Answers): PdfSection[] {
       },
     ],
   });
+
+  const feedback = feedbackRows(answers);
+
+  if (feedback.length)
+    sections.push({ title: 'Optional Survey Feedback', rows: feedback });
 
   return sections;
 }
