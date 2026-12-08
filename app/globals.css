@@ -1440,6 +1440,8 @@
   font-weight: 700;
 }
 .ff-about-theme .ff-about-section-status {
+  display: block;
+  text-align: center;
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
   font-size: 16px;
   font-weight: 400;
@@ -3085,25 +3087,6 @@
 .ff-speed-reflection h4,
 .ff-speed-reflection h5 {
   font-weight: 700;
-}
-.ff-about-section-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.ff-about-section-status::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  flex: 0 0 8px;
-  border-radius: 50%;
-  background: var(--ff-navigation);
-}
-.ff-about-section.is-complete .ff-about-section-status::before {
-  background: var(--ff-completion);
-}
-.ff-about-section.is-in-progress .ff-about-section-status::before {
-  background: var(--ff-action);
 }
 /* Native disclosure keeps the local-only preview control compact by default. */
 .ff-preview-navigation {
