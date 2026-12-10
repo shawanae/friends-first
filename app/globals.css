@@ -1545,12 +1545,20 @@
 }
 .ff-about-theme .ff-choice-grid {
   grid-template-columns: 1fr;
+  width: 100%;
+  max-width: 600px;
+  margin-inline: auto;
 }
 .ff-about-theme .ff-choice-grid.ff-two-column {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 800px;
 }
 .ff-about-theme .ff-choice-grid.ff-yes-no {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 800px;
+}
+.ff-about-theme .ff-choice-grid.ff-full-width {
+  max-width: none;
 }
 .ff-about-theme .ff-question {
   border-color: color-mix(in srgb, var(--ff-content) 65%, transparent);
@@ -1925,6 +1933,8 @@
 .ff-allocator-compact {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+  max-width: 800px;
+  margin-inline: auto;
 }
 .ff-allocator-compact .ff-points {
   position: sticky;
@@ -2050,7 +2060,7 @@
 }
 .ff-reciprocal-instruction {
   max-width: 880px;
-  margin: 0 auto;
+  margin: 0 auto var(--ff-space-heading-content);
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
   font-size: var(--ff-type-question);
   line-height: var(--ff-line-heading);
@@ -2145,13 +2155,14 @@
 }
 .ff-priority-round-3 .ff-choice-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 900px;
 }
 .ff-about-theme .ff-priority-round-1 .ff-choice-grid.ff-two-column {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 900px;
 }
 .ff-priority-round-2 .ff-choice-grid {
-  grid-template-columns: minmax(0, 680px);
-  justify-content: center;
+  grid-template-columns: minmax(0, 1fr);
 }
 .ff-priority-round-2 .ff-choice {
   grid-column: auto;
@@ -2998,6 +3009,8 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
+  max-width: 900px;
+  margin-inline: auto;
 }
 .ff-speed-reasons .ff-speed-choice {
   overflow-wrap: normal;

@@ -235,6 +235,7 @@ export function Choices({
   cards = false,
   showDefinitions = false,
   sentenceCase = false,
+  fullWidth = false,
   label,
 }: {
   options: readonly string[];
@@ -248,6 +249,7 @@ export function Choices({
   cards?: boolean;
   showDefinitions?: boolean;
   sentenceCase?: boolean;
+  fullWidth?: boolean;
   label?: string;
 }) {
   const idPrefix = useId();
@@ -261,7 +263,7 @@ export function Choices({
     options.includes('Yes') &&
     options.includes('No');
 
-  const layoutClass = `ff-choice-grid ${singleColumn ? 'ff-single-column' : ''} ${twoColumn ? 'ff-two-column' : ''} ${isYesNo ? 'ff-yes-no' : ''} ${cards ? 'ff-selection-cards' : ''}`;
+  const layoutClass = `ff-choice-grid ${singleColumn ? 'ff-single-column' : ''} ${twoColumn ? 'ff-two-column' : ''} ${isYesNo ? 'ff-yes-no' : ''} ${cards ? 'ff-selection-cards' : ''} ${fullWidth ? 'ff-full-width' : ''}`;
 
   if (multi)
     return (

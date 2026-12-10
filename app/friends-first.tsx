@@ -6,7 +6,6 @@ import { Check, FileDown, Trash2, Waves } from 'lucide-react';
 import {
   Allocator,
   Choices,
-  InstructionRow,
   Question,
 } from '@/components/friends-first/survey-controls';
 import {
@@ -767,13 +766,9 @@ export default function FriendsFirst() {
                 <legend className="ff-visually-hidden">
                   {questionPrompt('chooseMe')}
                 </legend>
-                <InstructionRow
-                  count={`${(answerList(answers.chooseMe) || []).length} of 3 selected`}
-                >
-                  <p className="ff-reciprocal-instruction">
-                    {questionPrompt('chooseMe')}
-                  </p>
-                </InstructionRow>
+                <p className="ff-reciprocal-instruction">
+                  {questionPrompt('chooseMe')}
+                </p>
                 <Choices
                   options={drawTraits}
                   label={questionPrompt('chooseMe')}

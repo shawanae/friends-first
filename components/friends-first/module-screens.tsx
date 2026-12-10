@@ -234,6 +234,7 @@ export function AboutYouScreen({
         value={answers.politics}
         onChange={(value) => setAnswer('politics', value)}
         singleColumn
+        fullWidth
       />
     </Question>,
     <Question key="alcohol" title={questionPrompt('alcohol')}>
@@ -603,6 +604,7 @@ export function ConsiderationScreen({
           multi
           exclusive={ANY_POLITICAL_OUTLOOK}
           singleColumn
+          fullWidth
         />
       </Question>
       {(answerList(answers.datePolitics) || []).includes('Other') && (
