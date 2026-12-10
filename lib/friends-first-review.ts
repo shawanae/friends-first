@@ -1,7 +1,6 @@
 import {
   SPEED_DATING_COUNT,
   speedSummary,
-  speedReflection,
 } from '@/lib/friends-first-speed-dating';
 import { isText, type Answers } from '@/lib/friends-first-answers';
 import { feedbackRows } from '@/lib/friends-first-feedback';
@@ -28,15 +27,9 @@ import {
   reviewSurveyModules,
 } from '@/lib/friends-first-survey';
 import {
-  alignmentExplanation,
-  alignmentMethod,
-  alignmentResultText,
-  alignmentScope,
-  calculatePriorityAlignment,
-  alignmentTitle,
-  alignmentContext,
-  priorityAlignmentHighlights,
-} from '@/lib/friends-first-alignment';
+  participantReflection,
+  reflectionContexts,
+} from '@/lib/friends-first-reflection';
 
 const reviewSelectionOptions = {
   race: raceOptions,
@@ -108,14 +101,6 @@ export function prepareSummaryAnswers(answers: Answers) {
 
   for (let i = 0; i < SPEED_DATING_COUNT; i++)
     prepared[`speedDatingSummary${i}`] = speedSummary(answers, i);
-  const reflection = speedReflection(answers);
-  prepared.speedDatingReflection =
-    [...reflection.highlights, ...reflection.boundaries]
-      .map((r) => `${r.title} ${r.text}`)
-      .join('\n') ||
-    (reflection.answered
-      ? 'Your choices so far do not support a repeated observation.'
-      : '');
 
   return prepared;
 }
@@ -133,36 +118,32 @@ export function pdfSections(answers: Answers): PdfSection[] {
       })),
   }));
 
-  const alignment = calculatePriorityAlignment(answers);
-  const highlights = priorityAlignmentHighlights(alignment);
+  const reflection = participantReflection(answers);
+
+  const describe = (rows: Array<{ title: string; text: string }>) =>
+    rows.map((row) => `${row.title}: ${row.text}`).join('\n');
+
   sections.push({
-    title: `${alignmentTitle} (experimental)`,
+    title: 'Your Reflection',
     rows: [
-      { label: alignmentScope, value: alignmentResultText(alignment) },
-      { label: 'What this means', value: alignmentExplanation },
-      ...(alignment.status === 'scored' ||
-      alignment.status === 'similar-priorities'
-        ? [
-            {
-              label: 'Qualities you consistently prioritized',
-              value:
-                highlights.consistentlyHigh.length > 0
-                  ? highlights.consistentlyHigh
-                      .map(
-                        (row) =>
-                          `${row.trait}: ${row.points} points; ${row.depth === 3 ? 'final choice' : 'kept among the final three'}`,
-                      )
-                      .join(' · ')
-                  : 'No qualities received points close to the highest allocation and also stayed among the final three essentials.',
-            },
-            { label: 'What stayed important', value: highlights.stayed },
-          ]
-        : []),
-      { label: 'Reflection', value: alignmentContext },
-      { label: 'How it is calculated', value: alignmentMethod },
       {
-        label: 'Versions',
-        value: `Questions: ${alignment.questionVersion || 'Unrecorded'}. Calculation: ${alignment.algorithmVersion}.${alignment.inferredVersion ? ' Question version inferred from compatible earlier saved answers.' : ''}`,
+        label: 'What You Prioritized',
+        value: `${reflectionContexts.priorities}\n${describe(reflection.priorities)}`,
+      },
+      {
+        label: 'How You Chose',
+        value:
+          reflectionContexts.choices +
+          '\n' +
+          (describe([
+            ...reflection.choices.highlights,
+            ...reflection.choices.boundaries,
+            ...(reflection.choices.reasons ?? []).map((row) => ({
+              ...row,
+              title: `Reported Reason — ${row.title}`,
+            })),
+          ]) ||
+            'Complete the Speed Dating comparisons to see your choices here.'),
       },
     ],
   });
@@ -170,7 +151,7 @@ export function pdfSections(answers: Answers): PdfSection[] {
   const feedback = feedbackRows(answers);
 
   if (feedback.length)
-    sections.push({ title: 'Optional Survey Feedback', rows: feedback });
+    sections.push({ title: 'Survey Feedback', rows: feedback });
 
   return sections;
 }

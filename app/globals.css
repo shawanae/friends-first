@@ -33,6 +33,20 @@
   font-size: 16px;
   line-height: 1.5;
 }
+.ff-shell.ff-about-theme .ff-feedback-add {
+  min-height: 44px;
+  justify-self: start;
+  border-color: var(--ff-navigation);
+  background: var(--ff-navigation);
+  color: var(--ff-contrast) !important;
+}
+.ff-shell.ff-about-theme .ff-feedback-remove {
+  min-height: 44px;
+  justify-self: start;
+  border-color: var(--ff-content);
+  background: transparent;
+  color: var(--ff-content) !important;
+}
 
 @font-face {
   font-family: 'Space Grotesk';
@@ -1443,7 +1457,7 @@
 .ff-about-theme .ff-about-section {
   min-height: 162px;
   gap: 8px;
-  border: 2px solid var(--ff-navigation);
+  border: 3px solid var(--ff-navigation);
   border-radius: 36px;
   color: var(--ff-contrast);
   background: var(--ff-content);
@@ -1461,10 +1475,10 @@
   background: var(--ff-content);
 }
 .ff-about-theme .ff-about-section.is-complete .ff-about-section-status {
-  color: var(--ff-contrast) !important;
+  color: var(--ff-completion) !important;
 }
 .ff-about-theme .ff-about-section.is-in-progress .ff-about-section-status {
-  color: var(--ff-contrast) !important;
+  color: var(--ff-action) !important;
 }
 .ff-about-theme .ff-about-section-title {
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
@@ -1477,6 +1491,8 @@
   font-family: 'Manrope', 'Segoe UI', sans-serif !important;
   font-size: 16px;
   font-weight: 400;
+  font-style: italic;
+  color: var(--ff-navigation) !important;
   text-decoration: none;
 }
 .ff-about-theme .ff-about-section:hover,
@@ -2963,7 +2979,10 @@
   gap: 16px;
 }
 .ff-speed-reasons .ff-speed-choice {
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+}
+.ff-speed-reason-word {
+  white-space: nowrap;
 }
 .ff-speed-screen .ff-hint {
   margin: 24px 0;
@@ -3047,8 +3066,11 @@
 .ff-about-theme .ff-life-value-options .ff-choice-grid.ff-two-column {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.ff-life-value-options .ff-choice {
+.ff-life-value-options .ff-choice,
+.ff-defining-quality-options .ff-choice {
   min-width: 0;
+  justify-content: center;
+  text-align: center;
 }
 /* Light Partner cards and response controls need ink, overriding the plum theme. */
 .ff-shell.ff-about-theme.ff-speed-theme .ff-speed-profile,
@@ -3162,4 +3184,78 @@
   .ff-speed-reflection h5 {
     font-size: 17px;
   }
+}
+
+/* One reading surface for participant results, with two clear sections. */
+.ff-reflection-theme .ff-form {
+  width: 100%;
+  max-width: 800px;
+  margin-inline: auto;
+}
+.ff-participant-reflection {
+  text-align: left;
+  line-height: var(--ff-line-copy);
+}
+.ff-participant-reflection > section {
+  padding-block: 24px;
+  border-top: 1px solid color-mix(in srgb, var(--ff-content) 35%, transparent);
+}
+.ff-participant-reflection h3 {
+  text-align: center;
+  font-size: clamp(22px, 3vw, 28px);
+  line-height: var(--ff-line-heading);
+  margin: 0 0 16px;
+}
+.ff-participant-reflection h4 {
+  font-size: 18px;
+  line-height: var(--ff-line-heading);
+  font-weight: 700;
+  margin: 24px 0 8px;
+}
+.ff-participant-reflection p,
+.ff-participant-reflection dd {
+  margin: 0;
+  font-size: 17px;
+}
+.ff-participant-reflection p + p {
+  margin-top: 16px;
+}
+.ff-reflection-priorities {
+  margin: 16px 0 0;
+}
+.ff-reflection-priorities > div {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(0, 2fr);
+  gap: 16px;
+  padding-block: 12px;
+}
+.ff-reflection-priorities dt {
+  font-size: 17px;
+  font-weight: 700;
+}
+.ff-participant-reflection ul {
+  margin: 16px 0 0;
+  padding-left: 24px;
+}
+.ff-participant-reflection li + li {
+  margin-top: 12px;
+}
+.ff-participant-reflection .ff-reflection-context {
+  margin-top: 24px;
+  font-size: 15px;
+}
+@media (max-width: 600px) {
+  .ff-reflection-priorities > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+.ff-reflection-theme .ff-main {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: 24px clamp(16px, 4vw, 40px) 48px;
+}
+.ff-reflection-theme .ff-main > .ff-logo {
+  margin-bottom: 32px;
 }

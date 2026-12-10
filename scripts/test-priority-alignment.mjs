@@ -287,7 +287,16 @@ try {
     migrateSavedAnswers(migrateSavedAnswers(legacy)),
     migrateSavedAnswers(legacy),
   );
-  assert.ok(pdfSections(answers).at(-1).rows[0].value.startsWith('100%'));
+
+  const reflection = pdfSections(answers).find(
+    (section) => section.title === 'Your Reflection',
+  );
+
+  assert.deepEqual(
+    reflection.rows.map((row) => row.label),
+    ['What You Prioritized', 'How You Chose'],
+  );
+  assert.equal(JSON.stringify(reflection).includes('%'), false);
   assert.equal(
     calculate({
       ...answers,

@@ -3,8 +3,6 @@
 import { useMemo, useState } from 'react';
 import {
   answerList,
-  answerPoints,
-  answerText,
   type Answers,
   type AnswerValue,
 } from '@/lib/friends-first-answers';
@@ -15,7 +13,6 @@ import {
   speedKey,
   speedReasons,
   speedReasonOptions,
-  speedReflection,
   profileSentence,
   speedProfile,
   type SpeedStage,
@@ -109,98 +106,13 @@ export function SpeedDating({
         <div className="ff-tradeoffs-copy">
           <h2>Speed Dating</h2>
           <p>
-            You will meet two or three hypothetical potential partners at a
-            time. Each person has qualities you may value. Some may fall outside
-            the dating preferences you described.
+            You will see eight comparisons with two hypothetical potential
+            partners at a time. Each person has qualities you may value. Some
+            may fall outside the dating preferences you described.
           </p>
         </div>
       </section>
     );
-
-  if (stage === 'reflection') {
-    const result = speedReflection(answers);
-
-    const points = Object.entries(answerPoints(answers.partnerPoints)).sort(
-      (a, b) => b[1] - a[1],
-    );
-
-    const leading = points
-      .filter(([, n]) => n > 0 && n >= (points[1]?.[1] ?? points[0]?.[1]))
-      .map(([q]) => q);
-
-    return (
-      <section className="ff-strengths-frame ff-speed-reflection">
-        <h3>Your Dating Reflection</h3>
-        <p>
-          These observations describe the choices you made in this exercise.
-          Being open to getting to know someone and wanting to meet them can be
-          different decisions.
-        </p>
-        {leading.length > 0 && (
-          <section>
-            <h4>Your Earlier Priorities</h4>
-            <p>
-              Your leading point allocations were {leading.join(', ')}.
-              {answerText(answers.keep1) &&
-                ` Your final retained quality was ${answerText(answers.keep1)}.`}
-            </p>
-          </section>
-        )}
-        {result.highlights.length > 0 && (
-          <section>
-            <h4>Qualities That Stood Out</h4>
-            {result.highlights.map((r) => (
-              <article key={r.title}>
-                <h5>{r.title}</h5>
-                <p>{r.text}</p>
-              </article>
-            ))}
-            <p>
-              The Partners also differed in another quality. These choices do
-              not establish what caused your decision.
-            </p>
-          </section>
-        )}
-        {result.boundaries.length > 0 && (
-          <section>
-            <h4>Where You Made Room—and Where You Didn’t</h4>
-            {result.boundaries.map((r, i) => (
-              <article key={i}>
-                <h5>{r.title}</h5>
-                <p>{r.text}</p>
-              </article>
-            ))}
-          </section>
-        )}
-        {!result.highlights.length && !result.boundaries.length && (
-          <p>Your choices so far do not support a repeated observation.</p>
-        )}
-        {result.question && (
-          <section>
-            <h4>Something to Think About</h4>
-            <p>{result.question}</p>
-          </section>
-        )}
-        <details>
-          <summary>What This Exercise Covered</summary>
-          <p>
-            The first twelve comparisons explore qualities. The final four are
-            kept separate from quality observations and test up to two supplied
-            boundaries. A single example is not a repeated pattern.
-          </p>
-          <ul>
-            {pilot.coverage.map((r) => (
-              <li key={r.category}>
-                <strong>{r.category}:</strong> {r.selection}.{' '}
-                {r.tested ? 'Tested in this session.' : r.reason + '.'}
-              </li>
-            ))}
-          </ul>
-          <p>No consistency score or personality label is assigned.</p>
-        </details>
-      </section>
-    );
-  }
 
   const rejected = speedReasons(answers, index, pilot);
   const side = rejected.includes(reasonTab) ? reasonTab : rejected[0];
@@ -332,7 +244,18 @@ export function SpeedDating({
                     )
                   }
                 >
-                  {reason}
+                  {reason.includes('/')
+                    ? reason.split('/').map((part, partIndex) => (
+                        <span key={part}>
+                          {partIndex > 0 && (
+                            <>
+                              /<wbr />
+                            </>
+                          )}
+                          <span className="ff-speed-reason-word">{part}</span>
+                        </span>
+                      ))
+                    : reason}
                 </button>
               ))}
             </fieldset>

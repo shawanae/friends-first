@@ -35,6 +35,7 @@ import {
 } from '@/lib/friends-first-options';
 import {
   identityAnswerKey,
+  identityComparisonPrompt,
   identityDimensions,
   identityFrequencyPrompt,
   identityResponseOptions,
@@ -302,6 +303,7 @@ export function AboutYouScreen({
           multi
           max={5}
           twoColumn
+          cards
         />
       </div>
     </Question>,
@@ -883,8 +885,7 @@ export function StrengthsScreen({
             const secondLabel = titleCaseAnswerCard(dimension.second);
 
             const prompt =
-              frequencyPrompt ??
-              `Which quality defines you more: ${dimension.first.toLocaleLowerCase()} or ${dimension.second.toLocaleLowerCase()}?`;
+              frequencyPrompt ?? identityComparisonPrompt(dimension);
 
             return (
               <Question title={prompt} key={dimension.key}>

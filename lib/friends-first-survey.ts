@@ -1,5 +1,6 @@
 import { answerText, type Answers } from '@/lib/friends-first-answers';
 import { boundaryQuestions } from '@/lib/friends-first-boundaries';
+import { SPEED_DATING_COUNT } from '@/lib/friends-first-speed-config';
 
 export type SurveyQuestionDefinition = {
   prompt: string;
@@ -191,13 +192,12 @@ const questionDefinitions = {
     reviewLabel: 'Pet situations considered',
   },
   definingQualities: {
-    prompt:
-      'Now imagine your three closest friends were asked: “What qualities stand out most about this person?”',
+    prompt: 'Which qualities would your three closest friends mention first?',
     description:
       'Choose three qualities from the list below that they would be most likely to mention first.',
     pdfPrompt:
-      'Now imagine your three closest friends were asked: “What qualities stand out most about this person?” Choose three qualities from the list below that they would be most likely to mention first.',
-    reviewLabel: 'Three qualities most central to you',
+      'Which qualities would your three closest friends mention first? Choose three qualities from the list below that they would be most likely to mention first.',
+    reviewLabel: 'Three qualities your closest friends would mention first',
   },
   flexFirm: {
     prompt: 'Firm Boundaries',
@@ -329,6 +329,9 @@ export type IdentityDimension = (typeof identityDimensions)[number];
 
 export const identityAnswerKey = (dimension: IdentityDimension) =>
   `identity-${dimension.key}`;
+
+export const identityComparisonPrompt = (dimension: IdentityDimension) =>
+  `Are you more ${dimension.first.toLocaleLowerCase()} or ${dimension.second.toLocaleLowerCase()}?`;
 
 export function identityFrequencyPrompt(dimension: IdentityDimension) {
   if (dimension.key === 'consistency-adaptability')
@@ -501,10 +504,10 @@ function dynamicQuestionDefinition(
       return {
         prompt:
           identityFrequencyPrompt(dimension) ??
-          `Which is more like you: ${dimension.first} or ${dimension.second}? A: ${dimension.firstDescription} B: ${dimension.secondDescription}`,
+          `${identityComparisonPrompt(dimension)} A: ${dimension.firstDescription} B: ${dimension.secondDescription}`,
         reviewLabel:
           identityFrequencyPrompt(dimension) ??
-          `${dimension.first} or ${dimension.second}`,
+          identityComparisonPrompt(dimension),
       };
   }
 
@@ -688,15 +691,12 @@ export const surveyModules: SurveyModuleDefinition[] = [
     id: 'speed-dating',
     step: 6,
     title: 'Speed Dating',
-    subtitle: 'Choose who you’d get to know or meet, and reflect on why.',
+    subtitle: 'Choose who you’d get to know or meet.',
     editSubstep: 0,
-    reviewRows: [
-      ...Array.from({ length: 16 }, (_, index) => ({
+    reviewRows: Array.from({ length: SPEED_DATING_COUNT }, (_, index) => ({
         key: `speedDatingSummary${index}`,
         label: `Comparison ${index + 1}`,
       })),
-      { key: 'speedDatingReflection', label: 'Your Dating Reflection' },
-    ],
   },
   {
     id: 'appeal',

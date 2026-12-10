@@ -38,6 +38,7 @@ import {
   reconcileSpeedAnswers,
 } from '@/lib/friends-first-speed-dating';
 import { reviewSurveyModules } from '@/lib/friends-first-survey';
+import { reconcileFeedbackAnswers } from '@/lib/friends-first-feedback';
 
 const focusCurrentQuestion = () =>
   requestAnimationFrame(() => {
@@ -154,11 +155,6 @@ export function useFriendsFirstSurvey() {
       const clear = (...keys: string[]) =>
         keys.forEach((item) => delete next[item]);
 
-      if (key === 'feedbackExpected' && value !== 'Yes')
-        clear('feedbackQuestion', 'feedbackAnswer', 'feedbackReason');
-
-      if (key === 'feedbackQuestion') clear('feedbackAnswer', 'feedbackReason');
-
       if (key === 'gender' && value !== 'Prefer to Self-describe')
         clear('genderOther');
 
@@ -224,7 +220,11 @@ export function useFriendsFirstSurvey() {
       )
         clear('keep1');
 
-      return reconcileSpeedAnswers(previous, next, key);
+      return reconcileSpeedAnswers(
+        previous,
+        reconcileFeedbackAnswers(previous, next, key),
+        key,
+      );
     });
   };
 

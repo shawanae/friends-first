@@ -1,6 +1,8 @@
 'use client';
 
-import { Check, FileDown, HeartHandshake, Trash2, Waves } from 'lucide-react';
+import { feedbackComplete } from '@/lib/friends-first-feedback';
+
+import { Check, FileDown, Trash2, Waves } from 'lucide-react';
 import {
   Allocator,
   Choices,
@@ -31,7 +33,6 @@ import {
   considerationScreenDefinitions,
   considerationScreens,
   considerationSections,
-  hasText,
   moduleComplete,
   questionLocation,
 } from '@/lib/friends-first-flow';
@@ -48,12 +49,8 @@ import {
 import { SpeedDating } from '@/components/friends-first/speed-dating';
 import { SPEED_DATING_COUNT } from '@/lib/friends-first-speed-dating';
 import { Button } from '@/components/ui/button';
-import { PriorityAlignment } from '@/components/friends-first/priority-alignment';
+import { ParticipantReflection } from '@/components/friends-first/participant-reflection';
 import { SurveyFeedback } from '@/components/friends-first/survey-feedback';
-import {
-  alignmentTitle,
-  alignmentSubtitle,
-} from '@/lib/friends-first-alignment';
 
 export default function FriendsFirst() {
   const {
@@ -186,12 +183,10 @@ export default function FriendsFirst() {
               {surveyModule(6)?.title}: Comparison {index + 1}
             </option>
           ))}
-          <option value="speed-reflection">Speed Dating: Reflection</option>
           <option value="module-7">{surveyModule(7)?.title}</option>
           <option value="module-8">{surveyModule(8)?.title}</option>
-          <option value="feedback">Optional survey feedback</option>
-          <option value="complete">Reflection complete</option>
-          <option value="alignment">{alignmentTitle}</option>
+          <option value="feedback">Survey feedback</option>
+          <option value="alignment">Your Reflection</option>
         </select>
       </label>
     </details>
@@ -227,8 +222,8 @@ export default function FriendsFirst() {
         completedScreens.length === screens.length
           ? 'Complete'
           : completedScreens.length > 0
-            ? 'In progress'
-            : 'Not started',
+            ? 'In Progress'
+            : 'Not Started',
     };
   });
 
@@ -249,8 +244,8 @@ export default function FriendsFirst() {
         completedScreens.length === screens.length
           ? 'Complete'
           : completedScreens.length > 0
-            ? 'In progress'
-            : 'Not started',
+            ? 'In Progress'
+            : 'Not Started',
     };
   });
 
@@ -285,10 +280,10 @@ export default function FriendsFirst() {
       </>
     );
 
-  if (alignment)
+  if (alignment || completed || (step === 6 && speedStage === 'reflection'))
     return (
       <main
-        className="ff-shell ff-about-theme ff-strengths-theme"
+        className="ff-shell ff-about-theme ff-strengths-theme ff-reflection-theme"
         tabIndex={-1}
       >
         {previewNavigation}
@@ -296,10 +291,12 @@ export default function FriendsFirst() {
           <FriendsFirstLogo variant="compact" />
           <div className="ff-form">
             <header className="ff-heading">
-              <h2 id="priority-alignment-title">{alignmentTitle}</h2>
-              <p className="ff-section-subheading">{alignmentSubtitle}</p>
+              <h2>Your Reflection</h2>
+              <p className="ff-section-subheading">
+                Your priorities and your choices under constraints.
+              </p>
             </header>
-            <PriorityAlignment answers={answers} standalone />
+            <ParticipantReflection answers={answers} />
             <footer className="ff-footer">
               <Button
                 className="ff-back-button"
@@ -357,7 +354,11 @@ export default function FriendsFirst() {
               <Button
                 className="ff-continue-button"
                 size="lg"
-                onClick={() => navigateTo({ kind: 'complete' })}
+                disabled={!feedbackComplete(answers)}
+                onClick={() => {
+                  if (feedbackComplete(answers))
+                    navigateTo({ kind: 'alignment' });
+                }}
               >
                 Finish
               </Button>
@@ -366,59 +367,11 @@ export default function FriendsFirst() {
                   ? 'Saved on this device'
                   : saveStatus === 'failed' || saveStatus === 'load-failed'
                     ? 'Browser saving is unavailable. Download your PDF after finishing.'
-                    : 'Feedback is optional; you can finish without answering.'}
+                    : 'Choose Yes, No, or Not Sure to finish.'}
               </output>
             </footer>
           </div>
         </section>
-      </main>
-    );
-
-  if (completed)
-    return (
-      <main className="ff-success" tabIndex={-1}>
-        {previewNavigation}
-        <ReviewSummary answers={answers} printable />
-        <div className="ff-success-card">
-          <div className="ff-success-mark">
-            <HeartHandshake />
-          </div>
-          <FriendsFirstLogo variant="card" className="ff-success-logo" />
-          <h1>Your reflection is complete.</h1>
-          <p
-            className={
-              saveStatus === 'saved' ? undefined : 'ff-success-save-warning'
-            }
-            role={saveStatus === 'saved' ? undefined : 'alert'}
-          >
-            {saveStatus === 'saved'
-              ? 'Your responses are saved on this device.'
-              : saveStatus === 'clear-failed'
-                ? 'Saved responses could not be cleared from this browser.'
-                : saveStatus === 'failed'
-                  ? 'Your responses could not be saved in this browser. Download the PDF before leaving.'
-                  : 'We could not confirm that your responses were saved in this browser. Download the PDF before leaving.'}{' '}
-            Nothing was sent to or stored on a server.
-          </p>
-          <div className="ff-success-actions">
-            <Button size="lg" onClick={() => navigateTo({ kind: 'feedback' })}>
-              Edit optional feedback
-            </Button>
-            <Button size="lg" onClick={() => navigateTo({ kind: 'alignment' })}>
-              View my alignment
-            </Button>
-            <Button size="lg" onClick={downloadPdf}>
-              <FileDown /> Download responses as PDF
-            </Button>
-          </div>
-          <button
-            className="ff-clear-link"
-            type="button"
-            onClick={clearResponses}
-          >
-            <Trash2 /> Clear saved responses
-          </button>
-        </div>
       </main>
     );
 
@@ -768,7 +721,6 @@ export default function FriendsFirst() {
                       hardest to give up.
                     </p>
                   }
-                  hint={`${(answerList(answers.keep3) || []).length} of 3 selected`}
                 >
                   <Choices
                     options={essentialTraits.filter((trait) =>
@@ -787,15 +739,11 @@ export default function FriendsFirst() {
                 <Question
                   title={questionPrompt('keep1')}
                   description={
-                    <div className="ff-round-instruction">
-                      <p>One final decision.</p>
-                      <p>
-                        Select the single quality you would keep if all others
-                        were uncertain.
-                      </p>
-                    </div>
+                    <p className="ff-round-instruction">
+                      Select the single quality you would keep if all others
+                      were uncertain.
+                    </p>
                   }
-                  hint={`${hasText(answers.keep1) ? 1 : 0} of 1 selected`}
                 >
                   <Choices
                     options={essentialTraits.filter((trait) =>

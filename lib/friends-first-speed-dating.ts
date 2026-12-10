@@ -1,14 +1,21 @@
 import {
   answerList,
+  answerPoints,
   answerText,
   type Answers,
 } from '@/lib/friends-first-answers';
 import { considerationAnswerOptions } from '@/lib/friends-first-options';
-import { buildPilot } from '../public/mockups/speed-dating/profiles.mjs';
-import { buildReflection } from '../public/mockups/speed-dating/reflection.mjs';
+import {
+  buildFocusedPilot,
+  buildFocusedReflection,
+  focusedPriorities,
+} from '../public/mockups/speed-dating/focused.mjs';
+import {
+  SPEED_DATING_VERSION,
+  SPEED_DATING_COUNT,
+} from '@/lib/friends-first-speed-config';
 
-export const SPEED_DATING_VERSION = 'integrated-16-three-boundaries-v1';
-export const SPEED_DATING_COUNT = 16;
+export { SPEED_DATING_VERSION, SPEED_DATING_COUNT };
 
 export type SpeedStage = 'consider' | 'meet' | 'reasons' | 'reflection';
 
@@ -38,6 +45,7 @@ export type SpeedTrial = {
 };
 
 export type SpeedPilot = {
+  focus: string[];
   comparisons: SpeedTrial[];
   selected: Array<{ category: string }>;
   coverage: Array<{
@@ -65,6 +73,7 @@ export type SpeedObservation = { title: string; text: string };
 export type SpeedReflection = {
   highlights: SpeedObservation[];
   boundaries: SpeedObservation[];
+  reasons?: SpeedObservation[];
   question: string | null;
   answered: number;
   total: number;
@@ -175,12 +184,18 @@ export const speedContext = (answers: Answers) =>
     SPEED_DATING_VERSION,
     answerText(answers.speedDatingSeed) || 'friends-first-speed-dating',
     speedPreferences(answers),
+    focusedPriorities(
+      answerPoints(answers.partnerPoints),
+      answerText(answers.keep1),
+    ),
   ]);
 
 export const speedPilot = (answers: Answers): SpeedPilot =>
-  buildPilot(
+  buildFocusedPilot(
     speedPreferences(answers),
     answerText(answers.speedDatingSeed) || 'friends-first-speed-dating',
+    answerPoints(answers.partnerPoints),
+    answerText(answers.keep1),
   );
 
 export function speedProfile(trial: SpeedTrial, side: string): SpeedProfile {
@@ -326,11 +341,20 @@ export function speedReflection(answers: Answers): SpeedReflection {
                 ? 'Both'
                 : meeting;
 
-      return [[i, { considered, preference }]];
+      const reasons = Object.fromEntries(
+        t.partners
+          .filter((side) => !considered.includes(side))
+          .map((side) => [
+            side,
+            answerList(answers[speedKey(i, `reason${side}`)]),
+          ]),
+      );
+
+      return [[i, { considered, preference, reasons }]];
     }),
   );
 
-  return buildReflection(records, pilot);
+  return buildFocusedReflection(records, pilot);
 }
 
 export function clearSpeedChoices(answers: Answers) {

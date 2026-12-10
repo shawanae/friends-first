@@ -12,7 +12,6 @@ import {
 } from '@/lib/friends-first-flow';
 import { shouldIncludeFriendsFirstPdfResponse } from '@/lib/friends-first-pdf';
 import { prepareSummaryAnswers } from '@/lib/friends-first-review';
-import { feedbackRows } from '@/lib/friends-first-feedback';
 import { reviewSurveyModules } from '@/lib/friends-first-survey';
 
 export function ReviewSummary({
@@ -97,19 +96,6 @@ export function ReviewSummary({
           </section>
         );
       })}
-      {feedbackRows(answers).length > 0 && (
-        <section className="ff-review-section">
-          <h3>Optional Survey Feedback</h3>
-          <dl>
-            {feedbackRows(answers).map((row) => (
-              <div key={row.label}>
-                <dt>{row.label}</dt>
-                <dd>{row.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
     </div>
   );
 }

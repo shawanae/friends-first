@@ -36,6 +36,7 @@ import {
   boundaryQuestions,
   boundaryRelevant,
 } from '@/lib/friends-first-boundaries';
+import { migrateFeedbackAnswers } from '@/lib/friends-first-feedback';
 
 const STORAGE_PREFIX = 'friends-first-responses-v';
 const STORAGE_VERSION = 2;
@@ -78,7 +79,7 @@ export function removeSavedResponseVersions(includeCurrent = false) {
 }
 
 export function migrateSavedAnswers(saved: Answers) {
-  const migrated = { ...saved };
+  const migrated = migrateFeedbackAnswers(saved);
 
   if (!migrated.alignmentQuestionVersion) {
     migrated.alignmentQuestionVersion = ALIGNMENT_QUESTION_VERSION;

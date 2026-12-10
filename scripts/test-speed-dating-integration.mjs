@@ -39,6 +39,8 @@ const speed = await import(await load('lib/friends-first-speed-dating.ts'));
 const flow = await import(await load('lib/friends-first-flow.ts'));
 const storage = await import(await load('lib/friends-first-storage.ts'));
 const review = await import(await load('lib/friends-first-review.ts'));
+const feedback = await import(await load('lib/friends-first-feedback.ts'));
+const reflection = await import(await load('lib/friends-first-reflection.ts'));
 
 const fixture = {
   ...storage.blankAnswers,
@@ -65,7 +67,7 @@ const put = (key, value) => {
 
 const pilot = speed.speedPilot(answers);
 
-assert.equal(pilot.comparisons.length, 16);
+assert.equal(pilot.comparisons.length, 8);
 
 assert.ok(
   pilot.selected.some((x) => ['Age', 'Education'].includes(x.category)),
@@ -79,7 +81,7 @@ let location = { kind: 'tradeoffs-intro' };
 
 location = flow.nextSurveyLocation(location, answers);
 
-for (let i = 0; i < 16; i++) {
+for (let i = 0; i < 8; i++) {
   assert.equal(location.challenge, i);
   assert.equal(speed.speedStageComplete(answers, i, 'consider'), false);
   const trial = pilot.comparisons[i];
@@ -100,11 +102,18 @@ for (let i = 0; i < 16; i++) {
   location = flow.nextSurveyLocation(location, answers);
 }
 
-assert.equal(location.stage, 'reflection');
+assert.equal(location.kind, 'appeal');
 
 assert.equal(flow.moduleComplete(6, answers), true);
 
-assert.equal(flow.nextSurveyLocation(location, answers).kind, 'appeal');
+assert.equal(flow.previousSurveyLocation(location, answers).challenge, 7);
+
+assert.notEqual(
+  flow.previousSurveyLocation(location, answers).stage,
+  'reflection',
+);
+
+assert.equal(flow.nextSurveyLocation(location, answers).kind, 'review');
 
 const reloaded = storage.migrateSavedAnswers(
   JSON.parse(JSON.stringify(answers)),
@@ -112,17 +121,39 @@ const reloaded = storage.migrateSavedAnswers(
 
 assert.equal(flow.moduleComplete(6, reloaded), true);
 
+const oldSixteen = storage.migrateSavedAnswers({
+  ...answers,
+  speedDatingVersion: 'integrated-16-three-boundaries-v1',
+  'speedDating15-consider': ['A'],
+});
+
+assert.equal(oldSixteen['speedDating0-consider'], undefined);
+
+assert.equal(oldSixteen['speedDating15-consider'], undefined);
+
+assert.equal(oldSixteen.minAge, answers.minAge);
+
+const newFocus = speed.reconcileSpeedAnswers(
+  answers,
+  { ...answers, keep1: 'Attraction' },
+  'keep1',
+);
+
+assert.equal(newFocus['speedDating0-consider'], undefined);
+
+assert.equal(newFocus.keep1, 'Attraction');
+
 assert.equal(
   review
     .prepareSummaryAnswers(reloaded)
-    .speedDatingSummary15.includes('Partner C'),
+    .speedDatingSummary7.includes('Partner B'),
   true,
 );
 
 assert.equal(
   review.pdfSections(reloaded).find((s) => s.title === 'Speed Dating').rows
     .length,
-  17,
+  8,
 );
 
 assert.ok(
@@ -178,7 +209,7 @@ const both = {
 
 assert.deepEqual(speed.speedStages(both, 0), ['consider', 'meet']);
 
-// Optional feedback must not block completion or alter survey interpretation.
+// Feedback requires a response without altering survey interpretation.
 assert.deepEqual(flow.previewLocation('feedback'), { kind: 'feedback' });
 
 assert.deepEqual(flow.previousSurveyLocation({ kind: 'feedback' }), {
@@ -186,13 +217,16 @@ assert.deepEqual(flow.previousSurveyLocation({ kind: 'feedback' }), {
 });
 
 assert.deepEqual(flow.nextSurveyLocation({ kind: 'feedback' }), {
-  kind: 'complete',
+  kind: 'feedback',
 });
 
+assert.equal(feedback.feedbackComplete({}), false);
+
+for (const response of ['Yes', 'No', 'Not sure'])
+  assert.equal(feedback.feedbackComplete({ feedbackExpected: response }), true);
+
 assert.equal(
-  review
-    .pdfSections(answers)
-    .some((s) => s.title === 'Optional Survey Feedback'),
+  review.pdfSections(answers).some((s) => s.title === 'Survey Feedback'),
   false,
 );
 
@@ -205,15 +239,117 @@ const feedbackAnswers = {
   feedbackNotes: 'The comparisons felt repetitive.',
 };
 
+assert.deepEqual(
+  flow.nextSurveyLocation({ kind: 'feedback' }, feedbackAnswers),
+  { kind: 'alignment' },
+);
+
+assert.deepEqual(
+  flow.previousSurveyLocation({ kind: 'alignment' }, feedbackAnswers),
+  { kind: 'feedback' },
+);
+
 const reloadedFeedback = storage.migrateSavedAnswers(
   JSON.parse(JSON.stringify(feedbackAnswers)),
 );
 
-assert.equal(reloadedFeedback.feedbackReason, feedbackAnswers.feedbackReason);
+assert.equal(
+  feedback.feedbackExamples(reloadedFeedback)[0].reason,
+  feedbackAnswers.feedbackReason,
+);
+
+assert.equal(reloadedFeedback.feedbackReason, undefined);
+
+const secondId = 'second-example';
+
+const withSecond = feedback.reconcileFeedbackAnswers(
+  reloadedFeedback,
+  { ...reloadedFeedback, feedbackEntries: ['legacy', secondId] },
+  'feedbackEntries',
+);
+
+withSecond[feedback.feedbackExampleKey(secondId, 'question')] = 'partnerPoints';
+
+withSecond[feedback.feedbackExampleKey(secondId, 'answer')] = 'Kindness';
+
+withSecond[feedback.feedbackExampleKey(secondId, 'reason')] =
+  'It sounded more socially approved.';
+
+const restoredExamples = storage.migrateSavedAnswers(
+  JSON.parse(JSON.stringify(withSecond)),
+);
+
+assert.equal(feedback.feedbackExamples(restoredExamples).length, 2);
+
+const multiplePdf = review
+  .pdfSections(restoredExamples)
+  .find((s) => s.title === 'Survey Feedback');
+
+assert.ok(
+  multiplePdf.rows.some(
+    (r) => r.label.startsWith('Example 2:') && r.value === 'Kindness',
+  ),
+);
+
+const edited = feedback.reconcileFeedbackAnswers(
+  restoredExamples,
+  {
+    ...restoredExamples,
+    [feedback.feedbackExampleKey(secondId, 'question')]: 'chooseMe',
+  },
+  feedback.feedbackExampleKey(secondId, 'question'),
+);
+
+assert.equal(
+  edited[feedback.feedbackExampleKey(secondId, 'answer')],
+  undefined,
+);
+
+assert.equal(
+  feedback.feedbackExamples(edited)[0].reason,
+  feedbackAnswers.feedbackReason,
+);
+
+const removed = feedback.reconcileFeedbackAnswers(
+  restoredExamples,
+  { ...restoredExamples, feedbackEntries: [secondId] },
+  'feedbackEntries',
+);
+
+assert.equal(
+  removed[feedback.feedbackExampleKey('legacy', 'reason')],
+  undefined,
+);
+
+assert.equal(feedback.feedbackExamples(removed).length, 1);
+
+const noneLeft = feedback.reconcileFeedbackAnswers(
+  removed,
+  { ...removed, feedbackEntries: [] },
+  'feedbackEntries',
+);
+
+assert.equal(
+  feedback.feedbackExamples(storage.migrateSavedAnswers(noneLeft)).length,
+  0,
+);
+
+const noExamples = feedback.reconcileFeedbackAnswers(
+  restoredExamples,
+  { ...restoredExamples, feedbackExpected: 'No' },
+  'feedbackExpected',
+);
+
+assert.equal(
+  Object.keys(noExamples).some((key) => key.startsWith('feedbackExample:')),
+  false,
+);
+
+assert.equal(noExamples.feedbackNotes, feedbackAnswers.feedbackNotes);
 
 const feedbackSection = review
   .pdfSections(reloadedFeedback)
-  .find((s) => s.title === 'Optional Survey Feedback');
+  .find((s) => s.title === 'Survey Feedback');
 
 assert.ok(feedbackSection.rows.some((r) => r.value.includes('past month')));
 
@@ -223,7 +359,7 @@ assert.ok(
 
 const hiddenFeedback = review
   .pdfSections({ ...feedbackAnswers, feedbackExpected: 'No' })
-  .find((s) => s.title === 'Optional Survey Feedback');
+  .find((s) => s.title === 'Survey Feedback');
 
 assert.equal(
   hiddenFeedback.rows.some((r) => r.value === 'Almost always'),
@@ -244,7 +380,7 @@ assert.equal(oldIdentity[adaptabilityKey], undefined);
 assert.equal(oldIdentity['identity-reflection-action'], 'Mostly Reflective');
 
 console.log(
-  'PASS: optional feedback navigation, save/reload, conditional PDF rows, and selective adaptability migration.',
+  'PASS: required feedback response, save/reload, conditional PDF rows, and selective adaptability migration.',
 );
 
 await fs.writeFile(
@@ -253,5 +389,66 @@ await fs.writeFile(
 );
 
 console.log(
-  'PASS: full 16-comparison journey, A/B/C, explicit meeting No, all rejection reasons, reflection handoff, save/reload, Review/PDF, dependent clearing, legacy answers.',
+  'PASS: full focused-eight journey, A/B, explicit meeting No, all rejection reasons, reflection handoff, save/reload, Review/PDF, dependent clearing, legacy answers.',
+);
+
+const reflectionAnswers = {
+  ...answers,
+  alignmentQuestionVersion: 'partner-priorities-essentials-v1',
+  partnerPoints: {
+    Kindness: 30,
+    Reliability: 30,
+    Communication: 20,
+    Growth: 20,
+  },
+  keep5: ['Kindness', 'Reliability', 'Communication', 'Growth', 'Ambition'],
+  keep3: ['Kindness', 'Communication', 'Growth'],
+  keep1: 'Kindness',
+};
+
+const combined = reflection.participantReflection(reflectionAnswers);
+
+assert.equal(
+  combined.priorities[0].text,
+  'Kindness: 30 points · Reliability: 30 points',
+);
+
+assert.match(
+  combined.priorities.find((row) => row.title === 'Across Both Exercises').text,
+  /Kindness/,
+);
+
+assert.match(
+  combined.priorities.find((row) => row.title === 'What Changed').text,
+  /Reliability/,
+);
+
+assert.match(
+  combined.priorities.find((row) => row.title === 'What Stayed Important').text,
+  /Kindness/,
+);
+
+assert.equal(combined.choices.answered, 8);
+
+assert.equal(reflection.participantReflection({}).priorities.length, 1);
+
+const combinedPdf = review
+  .pdfSections(reflectionAnswers)
+  .find((section) => section.title === 'Your Reflection');
+
+assert.deepEqual(
+  combinedPdf.rows.map((row) => row.label),
+  ['What You Prioritized', 'How You Chose'],
+);
+
+assert.equal(JSON.stringify(combinedPdf).includes('%'), false);
+
+assert.equal(JSON.stringify(combinedPdf).includes('feedback'), false);
+
+assert.deepEqual(flow.previewLocation('speed-reflection'), {
+  kind: 'alignment',
+});
+
+console.log(
+  'PASS: combined reflection preserves tied priorities, separates changed choices, excludes pilot feedback and percentages, and exports both sections.',
 );

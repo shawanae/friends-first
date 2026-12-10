@@ -1,3 +1,4 @@
+import { feedbackComplete } from '@/lib/friends-first-feedback';
 import {
   speedPilot,
   speedStages,
@@ -209,13 +210,13 @@ export function createSurveyNavigation({
 
         return location.challenge < scenariosLength - 1
           ? { kind: 'tradeoff', challenge: location.challenge + 1 }
-          : { ...location, stage: 'reflection' };
+          : { kind: 'appeal' };
       }
 
       case 'appeal':
         return { kind: 'review' };
       case 'feedback':
-        return { kind: 'complete' };
+        return feedbackComplete(answers) ? { kind: 'alignment' } : location;
       case 'review':
       case 'complete':
       case 'alignment':
@@ -321,7 +322,7 @@ export function createSurveyNavigation({
         return {
           kind: 'tradeoff',
           challenge: scenariosLength - 1,
-          stage: 'reflection',
+          stage: speedStages(answers, scenariosLength - 1).at(-1),
         };
       case 'review':
         return { kind: 'appeal' };
@@ -330,7 +331,7 @@ export function createSurveyNavigation({
       case 'complete':
         return { kind: 'feedback' };
       case 'alignment':
-        return { kind: 'complete' };
+        return { kind: 'feedback' };
     }
   };
 
@@ -613,12 +614,7 @@ export function createSurveyNavigation({
     if (target === 'allocation-intro')
       return { kind: 'allocation', screen: 'intro' };
 
-    if (target === 'speed-reflection')
-      return {
-        kind: 'tradeoff',
-        challenge: scenariosLength - 1,
-        stage: 'reflection',
-      };
+    if (target === 'speed-reflection') return { kind: 'alignment' };
 
     if (target === 'tradeoffs-intro') return { kind: 'tradeoffs-intro' };
 
