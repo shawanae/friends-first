@@ -8,6 +8,7 @@ import { titleCaseAnswerCard } from '@/lib/friends-first-display';
 import {
   flexibilityDetails,
   flexibilitySummary,
+  moduleComplete,
   valueText,
 } from '@/lib/friends-first-flow';
 import { shouldIncludeFriendsFirstPdfResponse } from '@/lib/friends-first-pdf';
@@ -47,6 +48,8 @@ export function ReviewSummary({
           ({ key }) => valueText(prepared[key]) === 'Not answered',
         ).length;
 
+        const complete = moduleComplete(module.step, answers);
+
         const answerList = (
           <dl>
             {visibleRows.map(({ key, label }) => (
@@ -74,10 +77,12 @@ export function ReviewSummary({
                   </button>
                 </div>
                 <p
-                  className={`ff-review-status ${unanswered ? 'has-unanswered' : ''}`}
+                  className={`ff-review-status ${!complete ? 'has-unanswered' : ''}`}
                 >
-                  {unanswered
-                    ? `${unanswered} ${unanswered === 1 ? 'answer' : 'answers'} missing`
+                  {!complete
+                    ? unanswered
+                      ? `${unanswered} ${unanswered === 1 ? 'answer' : 'answers'} missing; finish all parts of this module`
+                      : 'Finish all parts of this module'
                     : `${visibleRows.length} ${visibleRows.length === 1 ? 'response' : 'responses'} recorded`}
                 </p>
                 <details className="ff-review-details">

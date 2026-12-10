@@ -109,11 +109,6 @@ export function speedPreferences(answers: Answers): Preference[] {
         max:
           Number(answers.maxHeightFeet) * 12 + Number(answers.maxHeightInches),
       },
-      exception: answerList(answers.flexFirm).includes('Height')
-        ? 'No'
-        : answerList(answers.flexStrong).includes('Height')
-          ? 'Maybe'
-          : '',
     });
 
   const specs: Array<

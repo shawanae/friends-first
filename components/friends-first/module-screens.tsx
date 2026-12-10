@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import {
   Choices,
@@ -72,6 +73,24 @@ const validAge = (value: string) => {
   return Number.isInteger(age) && age >= 20 && age <= 100;
 };
 
+function useDeferredAgeErrors(showValidation: boolean) {
+  const [focused, setFocused] = useState<string | null>(null);
+  const [visited, setVisited] = useState<string[]>([]);
+
+  return {
+    visible: (field: string, error: string) =>
+      Boolean(error) &&
+      (showValidation || (visited.includes(field) && focused !== field)),
+    onFocus: (field: string) => () => setFocused(field),
+    onBlur: (field: string) => () => {
+      setFocused((current) => (current === field ? null : current));
+      setVisited((current) =>
+        current.includes(field) ? current : [...current, field],
+      );
+    },
+  };
+}
+
 function hasConsiderationAnswerOptions(
   screenId: string,
 ): screenId is keyof typeof considerationAnswerOptions {
@@ -82,13 +101,18 @@ export function AboutYouScreen({
   index,
   answers,
   setAnswer,
+  showValidation = false,
 }: {
   index: number;
   answers: Answers;
   setAnswer: (key: string, value: AnswerValue) => void;
+  showValidation?: boolean;
 }) {
+  const [ageFocused, setAgeFocused] = useState(false);
+  const [ageVisited, setAgeVisited] = useState(false);
   const age = answerText(answers.age) || '';
   const invalidAge = age !== '' && !validAge(age);
+  const showAgeError = invalidAge && (showValidation || (ageVisited && !ageFocused));
 
   const screens = [
     <Question key="age" title={questionPrompt('age')}>
@@ -100,11 +124,16 @@ export function AboutYouScreen({
         inputMode="numeric"
         value={age}
         aria-label="Age"
-        aria-invalid={invalidAge}
-        aria-describedby={invalidAge ? 'ff-age-error' : undefined}
+        aria-invalid={showAgeError}
+        aria-describedby={showAgeError ? 'ff-age-error' : undefined}
+        onFocus={() => setAgeFocused(true)}
+        onBlur={() => {
+          setAgeFocused(false);
+          setAgeVisited(true);
+        }}
         onChange={(event) => setAnswer('age', event.target.value)}
       />
-      {invalidAge && (
+      {showAgeError && (
         <p id="ff-age-error" className="ff-field-error" role="alert">
           {Number(age) < 20
             ? 'Enter an age from 20 to 100.'
@@ -372,11 +401,14 @@ export function ConsiderationScreen({
   index,
   answers,
   setAnswer,
+  showValidation = false,
 }: {
   index: number;
   answers: Answers;
   setAnswer: (key: string, value: AnswerValue) => void;
+  showValidation?: boolean;
 }) {
+  const ageErrors = useDeferredAgeErrors(showValidation);
   const minAge = answerText(answers.minAge) || '';
   const maxAge = answerText(answers.maxAge) || '';
 
@@ -386,7 +418,7 @@ export function ConsiderationScreen({
       : !Number.isInteger(Number(minAge))
         ? 'Minimum age must be a whole number.'
         : Number(minAge) < 20
-          ? 'Minimum age must at least be 20.'
+          ? 'Minimum age must be at least 20.'
           : Number(minAge) > 100
             ? 'Minimum age must be 100 or less.'
             : '';
@@ -406,6 +438,9 @@ export function ConsiderationScreen({
               ? 'Maximum age must be at least the minimum age.'
               : '';
 
+  const showMinimumAgeError = ageErrors.visible('min', minimumAgeError);
+  const showMaximumAgeError = ageErrors.visible('max', maximumAgeError);
+
   const screens = [
     <Question key="age-range" title={questionPrompt('ageRange')}>
       <div className="ff-inline-fields">
@@ -417,8 +452,10 @@ export function ConsiderationScreen({
             min="20"
             max="100"
             value={minAge}
-            aria-invalid={Boolean(minimumAgeError)}
-            aria-describedby={minimumAgeError ? 'ff-min-age-error' : undefined}
+            aria-invalid={showMinimumAgeError}
+            aria-describedby={showMinimumAgeError ? 'ff-min-age-error' : undefined}
+            onFocus={ageErrors.onFocus('min')}
+            onBlur={ageErrors.onBlur('min')}
             onChange={(event) => setAnswer('minAge', event.target.value)}
           />
         </label>
@@ -430,18 +467,20 @@ export function ConsiderationScreen({
             min="20"
             max="100"
             value={maxAge}
-            aria-invalid={Boolean(maximumAgeError)}
-            aria-describedby={maximumAgeError ? 'ff-max-age-error' : undefined}
+            aria-invalid={showMaximumAgeError}
+            aria-describedby={showMaximumAgeError ? 'ff-max-age-error' : undefined}
+            onFocus={ageErrors.onFocus('max')}
+            onBlur={ageErrors.onBlur('max')}
             onChange={(event) => setAnswer('maxAge', event.target.value)}
           />
         </label>
       </div>
-      {minimumAgeError && (
+      {showMinimumAgeError && (
         <p id="ff-min-age-error" className="ff-field-error" role="alert">
           {minimumAgeError}
         </p>
       )}
-      {maximumAgeError && (
+      {showMaximumAgeError && (
         <p id="ff-max-age-error" className="ff-field-error" role="alert">
           {maximumAgeError}
         </p>
@@ -694,6 +733,7 @@ export function ConsiderationFollowUpScreen({
   setAnswer: (key: string, value: AnswerValue) => void;
   showValidation: boolean;
 }) {
+  const ageErrors = useDeferredAgeErrors(showValidation);
   const question = boundaryQuestion(screenId);
 
   if (!question) return null;
@@ -742,7 +782,7 @@ export function ConsiderationFollowUpScreen({
       : !Number.isInteger(Number(widestMin))
         ? 'Minimum Age must be a whole number.'
         : Number(widestMin) < 20
-          ? 'Minimum Age must at least be 20.'
+          ? 'Minimum Age must be at least 20.'
           : Number(widestMin) > poolMin
             ? `Minimum Age must be ${poolMin} or less to include your preferred range.`
             : '';
@@ -761,6 +801,9 @@ export function ConsiderationFollowUpScreen({
                 Number(widestMax) < Number(widestMin)
               ? 'Maximum Age must be at least the Minimum Age.'
               : '';
+
+  const showMinimumAgeError = ageErrors.visible('min', minimumAgeError);
+  const showMaximumAgeError = ageErrors.visible('max', maximumAgeError);
 
   return (
     <div className="ff-pool-follow-up">
@@ -795,11 +838,13 @@ export function ConsiderationFollowUpScreen({
                   max={poolMin}
                   value={widestMin}
                   aria-invalid={
-                    Boolean(minimumAgeError) || (showValidation && !widestMin)
+                    showMinimumAgeError || (showValidation && !widestMin)
                   }
                   aria-describedby={
-                    minimumAgeError ? 'ff-pool-min-age-error' : undefined
+                    showMinimumAgeError ? 'ff-pool-min-age-error' : undefined
                   }
+                  onFocus={ageErrors.onFocus('min')}
+                  onBlur={ageErrors.onBlur('min')}
                   onChange={(event) =>
                     setAnswer('flexMinAge', event.target.value)
                   }
@@ -813,18 +858,20 @@ export function ConsiderationFollowUpScreen({
                   max="100"
                   value={widestMax}
                   aria-invalid={
-                    Boolean(maximumAgeError) || (showValidation && !widestMax)
+                    showMaximumAgeError || (showValidation && !widestMax)
                   }
                   aria-describedby={
-                    maximumAgeError ? 'ff-pool-max-age-error' : undefined
+                    showMaximumAgeError ? 'ff-pool-max-age-error' : undefined
                   }
+                  onFocus={ageErrors.onFocus('max')}
+                  onBlur={ageErrors.onBlur('max')}
                   onChange={(event) =>
                     setAnswer('flexMaxAge', event.target.value)
                   }
                 />
               </label>
             </div>
-            {minimumAgeError && (
+            {showMinimumAgeError && (
               <p
                 id="ff-pool-min-age-error"
                 className="ff-field-error"
@@ -833,7 +880,7 @@ export function ConsiderationFollowUpScreen({
                 {minimumAgeError}
               </p>
             )}
-            {maximumAgeError && (
+            {showMaximumAgeError && (
               <p
                 id="ff-pool-max-age-error"
                 className="ff-field-error"

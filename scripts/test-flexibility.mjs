@@ -288,6 +288,10 @@ assert.equal(migrated.boundaryPets, 'Maybe');
 
 assert.equal(migrated.boundaryReligion, undefined);
 
+assert.equal(migrated.flexFirm, undefined);
+
+assert.equal(migrated.flexStrong, undefined);
+
 const sections = pdfSections({ ...narrowRace, boundaryRace: 'Yes' });
 
 assert.equal(sections.length, 8);

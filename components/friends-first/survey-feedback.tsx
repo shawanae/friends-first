@@ -78,6 +78,22 @@ export function SurveyFeedback({
                   </option>
                 ))}
               </select>
+              <label htmlFor={`ff-feedback-${entry.id}-question-detail`}>
+                Which specific question was it? (Optional)
+              </label>
+              <Textarea
+                id={`ff-feedback-${entry.id}-question-detail`}
+                rows={2}
+                maxLength={500}
+                value={entry.questionDetail}
+                onChange={(event) =>
+                  setAnswer(
+                    feedbackExampleKey(entry.id, 'questionDetail'),
+                    event.target.value,
+                  )
+                }
+                placeholder="Add its wording or where you saw it."
+              />
               <label htmlFor={`ff-feedback-${entry.id}-answer`}>
                 Which answer seemed expected? (Optional)
               </label>

@@ -24,7 +24,7 @@ export const feedbackQuestions = [
   { value: 'other', label: 'Another question' },
 ];
 
-export type FeedbackField = 'question' | 'answer' | 'reason';
+export type FeedbackField = 'question' | 'questionDetail' | 'answer' | 'reason';
 
 export const feedbackExampleKey = (id: string, field: FeedbackField) =>
   `feedbackExample:${id}:${field}`;
@@ -65,7 +65,7 @@ export function migrateFeedbackAnswers(answers: Answers): Answers {
 
   for (const key of Object.keys(next)) {
     const match = key.match(
-      /^feedbackExample:([^:]+):(question|answer|reason)$/,
+      /^feedbackExample:([^:]+):(question|questionDetail|answer|reason)$/,
     );
 
     if (match && (!ids.has(match[1]) || next.feedbackExpected !== 'Yes'))
@@ -88,6 +88,9 @@ export function feedbackExamples(answers: Answers) {
   return ids.map((id) => ({
     id,
     question: answerText(current[feedbackExampleKey(id, 'question')]),
+    questionDetail: answerText(
+      current[feedbackExampleKey(id, 'questionDetail')],
+    ),
     answer: answerText(current[feedbackExampleKey(id, 'answer')]),
     reason: answerText(current[feedbackExampleKey(id, 'reason')]),
   }));
@@ -111,6 +114,7 @@ export function reconcileFeedbackAnswers(
   const changed = key.match(/^feedbackExample:([^:]+):question$/);
 
   if (changed) {
+    delete result[feedbackExampleKey(changed[1], 'questionDetail')];
     delete result[feedbackExampleKey(changed[1], 'answer')];
     delete result[feedbackExampleKey(changed[1], 'reason')];
   }
@@ -135,6 +139,10 @@ export function feedbackRows(answers: Answers) {
               value: question
                 ? questionPdfPrompt(question.value, question.label)
                 : '',
+            },
+            {
+              label: `Example ${index + 1}: specific question`,
+              value: entry.questionDetail,
             },
             {
               label: `Example ${index + 1}: answer that seemed expected`,

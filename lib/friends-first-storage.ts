@@ -138,6 +138,11 @@ export function migrateSavedAnswers(saved: Answers) {
     migrated.boundaryVersion = BOUNDARY_VERSION;
   }
 
+  // The current survey no longer asks for these classifications. Retain them
+  // only long enough to migrate older boundary answers above.
+  delete migrated.flexFirm;
+  delete migrated.flexStrong;
+
   if (Array.isArray(migrated.chooseMe))
     migrated.chooseMe = migrated.chooseMe.filter((trait) =>
       drawTraits.includes(trait),

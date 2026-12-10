@@ -517,6 +517,7 @@ export default function FriendsFirst() {
                 index={substep}
                 answers={answers}
                 setAnswer={setAnswer}
+                showValidation={showValidation}
               />
             </div>
           )}
@@ -636,6 +637,7 @@ export default function FriendsFirst() {
                   index={substep}
                   answers={answers}
                   setAnswer={setAnswer}
+                  showValidation={showValidation}
                 />
               )}
             </div>

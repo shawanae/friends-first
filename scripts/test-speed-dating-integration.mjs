@@ -193,6 +193,24 @@ assert.equal(legacy.minAge, '22');
 
 assert.equal(legacy.scenario0, 'Definitely Partner A');
 
+const staleHeight = {
+  ...fixture,
+  heightPreference: 'Yes',
+  minHeightFeet: '5',
+  minHeightInches: '0',
+  maxHeightFeet: '6',
+  maxHeightInches: '0',
+  flexFirm: ['Height'],
+};
+
+assert.equal(
+  speed.speedPreferences(staleHeight).find((item) => item.category === 'Height')
+    .exception,
+  undefined,
+);
+
+assert.equal(storage.migrateSavedAnswers(staleHeight).flexFirm, undefined);
+
 const none = {
   ...fixture,
   speedDatingContext: speed.speedContext(fixture),
@@ -270,6 +288,9 @@ const withSecond = feedback.reconcileFeedbackAnswers(
 
 withSecond[feedback.feedbackExampleKey(secondId, 'question')] = 'partnerPoints';
 
+withSecond[feedback.feedbackExampleKey(secondId, 'questionDetail')] =
+  'The point allocation question';
+
 withSecond[feedback.feedbackExampleKey(secondId, 'answer')] = 'Kindness';
 
 withSecond[feedback.feedbackExampleKey(secondId, 'reason')] =
@@ -281,6 +302,11 @@ const restoredExamples = storage.migrateSavedAnswers(
 
 assert.equal(feedback.feedbackExamples(restoredExamples).length, 2);
 
+assert.equal(
+  feedback.feedbackExamples(restoredExamples)[1].questionDetail,
+  'The point allocation question',
+);
+
 const multiplePdf = review
   .pdfSections(restoredExamples)
   .find((s) => s.title === 'Survey Feedback');
@@ -288,6 +314,14 @@ const multiplePdf = review
 assert.ok(
   multiplePdf.rows.some(
     (r) => r.label.startsWith('Example 2:') && r.value === 'Kindness',
+  ),
+);
+
+assert.ok(
+  multiplePdf.rows.some(
+    (r) =>
+      r.label === 'Example 2: specific question' &&
+      r.value === 'The point allocation question',
   ),
 );
 
@@ -302,6 +336,11 @@ const edited = feedback.reconcileFeedbackAnswers(
 
 assert.equal(
   edited[feedback.feedbackExampleKey(secondId, 'answer')],
+  undefined,
+);
+
+assert.equal(
+  edited[feedback.feedbackExampleKey(secondId, 'questionDetail')],
   undefined,
 );
 
