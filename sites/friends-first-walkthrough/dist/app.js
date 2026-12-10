@@ -141,15 +141,19 @@ function setSelected(buttons, current, attribute) {
 }
 
 const constraintButtons = [...document.querySelectorAll('[data-constraint]')];
+
 function showConstraint(key) {
   const item = constraintCopy[key];
+
   if (!item) return;
   setSelected(constraintButtons, key, 'constraint');
   document.getElementById('constraint-detail').innerHTML = `<strong>${item.title}</strong><p>${item.body}</p>`;
 }
+
 constraintButtons.forEach((button) => button.addEventListener('click', () => showConstraint(button.dataset.constraint)));
 
 const featureButtons = [...document.querySelectorAll('[data-feature]')];
+
 function showFeature(key) {
   if (!featureTemplates[key]) return;
   setSelected(featureButtons, key, 'feature');
@@ -174,6 +178,7 @@ function showFeature(key) {
   if (key === 'priorities') {
     const sliders = [...preview.querySelectorAll('[data-points]')];
     const totalLabel = preview.querySelector('#allocation-total');
+
     const updateTotal = () => {
       const total = sliders.reduce((sum, slider) => sum + Number(slider.value), 0);
       sliders.forEach((slider) => {
@@ -182,32 +187,41 @@ function showFeature(key) {
       totalLabel.textContent = `${total} / 100 points allocated`;
       totalLabel.classList.toggle('is-complete', total === 100);
     };
+
     sliders.forEach((slider) => slider.addEventListener('input', updateTotal));
     updateTotal();
   }
 }
+
 featureButtons.forEach((button) => button.addEventListener('click', () => showFeature(button.dataset.feature)));
 
 const signalButtons = [...document.querySelectorAll('[data-signal]')];
+
 function showSignal(key) {
   const item = signalCopy[key];
+
   if (!item) return;
   setSelected(signalButtons, key, 'signal');
   document.getElementById('signal-detail').innerHTML = `<strong>${item.title}</strong><p>${item.body}</p>`;
 }
+
 signalButtons.forEach((button) => button.addEventListener('click', () => showSignal(button.dataset.signal)));
 
 function toggleNotes(force) {
-  const open = typeof force === 'boolean' ? force : notesPanel.hidden;
+  const open = force === true || force === false ? force : notesPanel.hidden;
   notesPanel.hidden = !open;
   notesButton.setAttribute('aria-expanded', String(open));
+
   if (open) document.getElementById('close-notes').focus();
   else notesButton.focus();
 }
 
 notesButton.addEventListener('click', () => toggleNotes());
+
 document.getElementById('close-notes').addEventListener('click', () => toggleNotes(false));
+
 backButton.addEventListener('click', () => updateStage(stageIndex - 1));
+
 nextButton.addEventListener('click', () => updateStage(stageIndex === stages.length - 1 ? 0 : stageIndex + 1));
 
 fullscreenButton.addEventListener('click', async () => {
@@ -218,6 +232,7 @@ fullscreenButton.addEventListener('click', async () => {
     fullscreenButton.textContent = 'Full screen unavailable';
   }
 });
+
 document.addEventListener('fullscreenchange', () => {
   fullscreenButton.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
 });
@@ -229,7 +244,9 @@ window.addEventListener('popstate', () => {
 
 window.addEventListener('keydown', (event) => {
   const target = event.target;
+
   if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+
   if (event.altKey || event.ctrlKey || event.metaKey) return;
 
   if (event.key === 'ArrowRight' && stageIndex < stages.length - 1) {
@@ -253,6 +270,9 @@ window.addEventListener('keydown', (event) => {
 });
 
 showConstraint('pool');
+
 showFeature('self');
+
 showSignal('self');
+
 updateStage(stageIndex, false, false);
